@@ -1,5 +1,6 @@
 "use server";
 
+import { INITIAL_RATING } from "@/lib/elo";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -245,7 +246,7 @@ export async function getRecapStatsAction(
       type: match.type,
       outcome,
       delta: hist?.delta ?? 0,
-      ratingAfter: hist?.ratingAfter ?? 1200,
+      ratingAfter: hist?.ratingAfter ?? INITIAL_RATING,
       opponentIds,
       teammateId: teammateId ?? null,
     };
@@ -265,8 +266,8 @@ export async function getRecapStatsAction(
   const doubles = ratings.find((r) => r.type === "DOUBLES");
   const singlesTotal = (singles?.wins ?? 0) + (singles?.losses ?? 0) + (singles?.draws ?? 0);
   const doublesTotal = (doubles?.wins ?? 0) + (doubles?.losses ?? 0) + (doubles?.draws ?? 0);
-  const tierRating = Math.max(singles?.rating ?? 1200, doubles?.rating ?? 1200);
-  const peakTotal = (singles?.rating ?? 1200) >= (doubles?.rating ?? 1200) ? singlesTotal : doublesTotal;
+  const tierRating = Math.max(singles?.rating ?? INITIAL_RATING, doubles?.rating ?? INITIAL_RATING);
+  const peakTotal = (singles?.rating ?? INITIAL_RATING) >= (doubles?.rating ?? INITIAL_RATING) ? singlesTotal : doublesTotal;
   const placementNow = isPlacement(peakTotal);
   const tier = getTier(tierRating);
 

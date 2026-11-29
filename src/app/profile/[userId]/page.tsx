@@ -1,3 +1,4 @@
+import { INITIAL_RATING } from "@/lib/elo";
 import { PAGE_MAIN_NARROW } from "@/lib/ui";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -81,10 +82,10 @@ export default async function PublicProfilePage({
   const doubles = ratings.find((r) => r.type === "DOUBLES");
   // 이름 옆 대표 티어는 단식/복식 중 더 높은 쪽 ELO 기준(종목별 세부 티어는
   // ProfileStats의 ELO 카드에 따로 표시된다). /profile의 본인 프로필과 동일한 규칙.
-  const tierRating = Math.max(singles?.rating ?? 1200, doubles?.rating ?? 1200);
+  const tierRating = Math.max(singles?.rating ?? INITIAL_RATING, doubles?.rating ?? INITIAL_RATING);
   const singlesTotal = (singles?.wins ?? 0) + (singles?.losses ?? 0) + (singles?.draws ?? 0);
   const doublesTotal = (doubles?.wins ?? 0) + (doubles?.losses ?? 0) + (doubles?.draws ?? 0);
-  const peakTotal = (singles?.rating ?? 1200) >= (doubles?.rating ?? 1200) ? singlesTotal : doublesTotal;
+  const peakTotal = (singles?.rating ?? INITIAL_RATING) >= (doubles?.rating ?? INITIAL_RATING) ? singlesTotal : doublesTotal;
   const headerPlacement = isPlacement(peakTotal);
 
   const playerById = buildPlayerDirectory(allUsers, allGuests);

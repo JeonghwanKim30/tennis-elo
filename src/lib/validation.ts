@@ -108,10 +108,11 @@ export const eventDaySchema = z.object({
     path: ["plannedMatchCount"],
   });
 
-// 게스트 MMR 허용 범위 — 티어 구간(lib/tier.ts)을 벗어나는 값이 들어오면
+// 게스트 MMR 허용 범위 — 기준점 1000(INITIAL_RATING)을 가운데 두고 티어 구간
+// (lib/tier.ts)의 아이언 아래~챌린저 위를 덮는 범위. 구간을 벗어난 값이 들어오면
 // 밸런스 계산이 비현실적으로 틀어지므로 상·하한을 둔다.
-export const GUEST_MMR_MIN = 800;
-export const GUEST_MMR_MAX = 2500;
+export const GUEST_MMR_MIN = 600;
+export const GUEST_MMR_MAX = 1600;
 
 export const eventGuestSchema = z.object({
   name: z.string().trim().min(1, "이름을 입력해주세요.").max(10, "이름은 최대 10자입니다."),

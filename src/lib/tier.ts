@@ -1,4 +1,4 @@
-// 리그 오브 레전드 스타일 티어 시스템 — 우리 앱의 ELO(초기 1200, 가변
+// 리그 오브 레전드 스타일 티어 시스템 — 우리 앱의 ELO(초기 1000, 가변
 // K-Factor + MOV 적용, lib/elo.ts) 점수 구간에 맞춰 8단계 티어를 매긴다.
 // 리더보드/프로필/경기 상세 등 앱 전역에서 이 하나의 유틸리티를 공유한다.
 
@@ -33,14 +33,22 @@ interface TierDef {
 }
 
 // min 기준 내림차순으로 정의 — 위에서부터 처음 만족하는 항목이 해당 티어다.
+//
+// 구간 설계(기준점 1000):
+// - 가운데(브론즈~플래티넘)는 70점 등간격. 동호회 전체 실력 폭이 130점 남짓이라
+//   예전의 150점 등간격으로는 배치 완료자 전원이 한 티어(실버)에 몰려 티어가
+//   아무 정보도 주지 못했다. 평균 변동 ~20점 기준 티어 1칸에 약 3~4승이 필요하다.
+// - 다이아몬드 위로는 90~120점으로 넓힌다. 상위권은 인원이 적어 촘촘하게 끊으면
+//   한두 경기로 오르내려 희소성이 사라진다.
+// - 골드(965~1034)가 기준점 1000을 한가운데 품는다 — 신규 가입자의 출발 티어.
 const TIER_DEFS: TierDef[] = [
-  { key: "CHALLENGER", min: 1900, label: "챌린저", color: "#FF4500" },
-  { key: "MASTER", min: 1750, label: "마스터", color: "#9932CC" },
-  { key: "DIAMOND", min: 1600, label: "다이아몬드", color: "#00BFFF" },
-  { key: "PLATINUM", min: 1450, label: "플래티넘", color: "#2E8B57" },
-  { key: "GOLD", min: 1300, label: "골드", color: "#D4AF37" },
-  { key: "SILVER", min: 1150, label: "실버", color: "#8A9EA7" },
-  { key: "BRONZE", min: 1000, label: "브론즈", color: "#A57164" },
+  { key: "CHALLENGER", min: 1335, label: "챌린저", color: "#FF4500" },
+  { key: "MASTER", min: 1215, label: "마스터", color: "#9932CC" },
+  { key: "DIAMOND", min: 1105, label: "다이아몬드", color: "#00BFFF" },
+  { key: "PLATINUM", min: 1035, label: "플래티넘", color: "#2E8B57" },
+  { key: "GOLD", min: 965, label: "골드", color: "#D4AF37" },
+  { key: "SILVER", min: 895, label: "실버", color: "#8A9EA7" },
+  { key: "BRONZE", min: 825, label: "브론즈", color: "#A57164" },
   { key: "IRON", min: -Infinity, label: "아이언", color: "#8C8C8C" },
 ];
 
@@ -120,7 +128,7 @@ export interface RankableRow {
 /**
  * 리더보드 정렬 비교 함수: 배치 완료자(총 경기 ≥5)를 항상 먼저(레이팅
  * 내림차순), 배치 진행 중인 유저는 그 뒤에 경기 수 많은 순 → 레이팅
- * 내림차순으로 배치한다. 0전 0패(1200점) 신규 유저가 실제로 경기를 뛰어
+ * 내림차순으로 배치한다. 0전 0패(기준점) 신규 유저가 실제로 경기를 뛰어
  * 점수가 내려간 유저보다 상위에 노출되는 문제를 막는다.
  */
 export function compareForRanking(a: RankableRow, b: RankableRow): number {

@@ -11,7 +11,8 @@ import {
   type MatchOutcome,
   type PlayerGender,
 } from "@/lib/elo";
-import type { Prisma, MatchResult, MatchType } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import type { MatchResult, MatchType } from "@/generated/prisma/client";
 
 type Tx = Prisma.TransactionClient;
 
@@ -83,7 +84,7 @@ async function resolvePlayers(tx: Tx, playerIds: string[]): Promise<Map<string, 
 
   const unknown = playerIds.filter((id) => !resolved.has(id));
   if (unknown.length > 0) {
-    // 배정된 채로 삭제된 게스트 등 — 조용히 1200으로 계산하면 레이팅이 잘못
+    // 배정된 채로 삭제된 게스트 등 — 조용히 기본값으로 계산하면 레이팅이 잘못
     // 반영되므로 명확히 실패시킨다.
     throw new Error("경기에 존재하지 않는 참가자가 있습니다: " + unknown.join(", "));
   }
@@ -99,41 +100,29 @@ async function resolvePlayers(tx: Tx, playerIds: string[]): Promise<Map<string, 
  * 특수 이벤트의 eloMode가 NONE이면 스코어/승패만 남기고 레이팅은 전혀 건드리지
  * 않는다(MT 기본값) — 재계산 replay도 같은 판정을 거치므로 결과가 일관된다.
  */
-export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: MatchResult) {
-  const teamAIds = [match.teamAPlayer1, match.teamAPlayer2].filter(
-    (id): id is string => !!id
-  );
-  const teamBIds = [match.teamBPlayer1, match.teamBPlayer2].filter(
-    (id): id is string => !!id
-  );
+/** 한 경기의 계산 결과 — DB 접근 없이 순수하게 산출된다. */
+interface MatchDeltas {
+  /** userId/guestId -> 반영 후 레이팅. 게스트도 포함되지만 저장하지는 않는다. */
+  newRatings: Map<string, number>;
+  teamAEloChange: number;
+  teamBEloChange: number;
+  outcomeForTeamA: MatchOutcome;
+  outcomeForTeamB: MatchOutcome;
+}
+
+/**
+ * 해결된 참가자 상태(players)만으로 한 경기의 변동량을 계산한다 — DB를 건드리지
+ * 않으므로 승인 경로(applyEloForMatch)와 전체 재계산(recalculateAllElo)이
+ * 같은 식을 공유할 수 있다.
+ */
+function computeMatchDeltas(
+  match: Pick<MatchPlayers, "type" | "teamAScore" | "teamBScore">,
+  result: MatchResult,
+  players: Map<string, ResolvedPlayer>,
+  teamAIds: string[],
+  teamBIds: string[]
+): MatchDeltas {
   const allIds = [...teamAIds, ...teamBIds];
-
-  // 이벤트 경기는 eloMode에 따라 레이팅 반영 자체를 건너뛴다.
-  const matchDay = await tx.matchDay.findUniqueOrThrow({
-    where: { id: match.matchDayId },
-    select: { kind: true, eloMode: true },
-  });
-  if (matchDay.kind === "SPECIAL" && matchDay.eloMode === "NONE") return;
-
-  const players = await resolvePlayers(tx, allIds);
-  const memberIds = allIds.filter((id) => players.get(id)!.isMember);
-
-  if (memberIds.length > 0) {
-    await tx.eloRating.createMany({
-      data: memberIds.map((userId) => ({ userId, type: match.type, rating: INITIAL_RATING })),
-      skipDuplicates: true,
-    });
-    const ratingRows = await tx.eloRating.findMany({
-      where: { userId: { in: memberIds }, type: match.type },
-    });
-    for (const row of ratingRows) {
-      const player = players.get(row.userId)!;
-      player.rating = row.rating;
-      player.ratingBefore = row.rating;
-      player.gamesPlayed = row.wins + row.losses + row.draws;
-    }
-  }
-
   const inputOf = (id: string) => {
     const p = players.get(id)!;
     return { rating: p.rating, gamesPlayed: p.gamesPlayed };
@@ -161,14 +150,9 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
     const genderA = genderOf(teamAIds[0]);
     const genderB = genderOf(teamBIds[0]);
 
-    // 남녀 단식(성별이 다른 단식)이면 여성 쪽 점수에 보너스 세트를 더한다.
-    // 실제 경기 기록/전적(teamAScore, outcomeForTeamA로 계산되는 승/패
-    // 카운트)은 원래 스코어 그대로 두지만, ELO 연산 자체는 보너스가 반영된
-    // 스코어를 기준으로 승/패를 다시 판정해서 계산한다 — 그래야 보너스로
-    // 스코어 우열이 뒤집힌 경우(예: 5:4 -> 5:6) ELO에도 실제로 반영된다.
-    // (주의: MOV 배율은 |A-B| 절댓값만 보므로, 보너스가 격차의 "부호"만
-    // 뒤집고 크기는 그대로인 경우 MOV 자체는 안 변한다 — 그래서 승패
-    // 판정을 별도로 다시 하지 않으면 보너스가 있으나 마나였다.)
+    // 남녀 단식이면 여성 쪽 점수에 보너스 세트를 더한다. 실제 기록은 그대로 두고
+    // ELO 계산에 쓰는 스코어에만 반영하며, 보너스로 우열이 뒤집히면 승패 판정도
+    // 다시 한다(그러지 않으면 MOV는 절댓값만 보므로 보너스가 무의미해진다).
     const { scoreA, scoreB } = applyCrossGenderSinglesBonus(
       match.teamAScore,
       match.teamBScore,
@@ -180,14 +164,8 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
       : outcomeForTeamA;
 
     const eloResult = calculateSinglesElo(
-      a.rating,
-      a.gamesPlayed,
-      b.rating,
-      b.gamesPlayed,
-      scoreA,
-      scoreB,
-      eloOutcomeForTeamA,
-      genderMultiplier
+      a.rating, a.gamesPlayed, b.rating, b.gamesPlayed,
+      scoreA, scoreB, eloOutcomeForTeamA, genderMultiplier
     );
     newRatings = new Map([
       [teamAIds[0], eloResult.ratingA],
@@ -199,10 +177,7 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
     const eloResult = calculateDoublesElo(
       [inputOf(teamAIds[0]), inputOf(teamAIds[1])],
       [inputOf(teamBIds[0]), inputOf(teamBIds[1])],
-      match.teamAScore,
-      match.teamBScore,
-      outcomeForTeamA,
-      genderMultiplier
+      match.teamAScore, match.teamBScore, outcomeForTeamA, genderMultiplier
     );
     newRatings = new Map([
       [teamAIds[0], eloResult.teamA[0]],
@@ -213,6 +188,49 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
     teamAEloChange = eloResult.deltaA;
     teamBEloChange = eloResult.deltaB;
   }
+
+  return { newRatings, teamAEloChange, teamBEloChange, outcomeForTeamA, outcomeForTeamB };
+}
+
+/**
+ * 한 경기의 결과를 EloRating/EloHistory에 반영하고, 경기 자체(Match)에도
+ * 팀별 ELO 변동량을 기록한다 — 관리자가 점수를 승인하는 경로에서 쓴다.
+ *
+ * 특수 이벤트의 eloMode가 NONE이면 스코어/승패만 남기고 레이팅은 전혀 건드리지
+ * 않는다(MT 기본값).
+ */
+export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: MatchResult) {
+  const teamAIds = [match.teamAPlayer1, match.teamAPlayer2].filter((id): id is string => !!id);
+  const teamBIds = [match.teamBPlayer1, match.teamBPlayer2].filter((id): id is string => !!id);
+  const allIds = [...teamAIds, ...teamBIds];
+
+  const matchDay = await tx.matchDay.findUniqueOrThrow({
+    where: { id: match.matchDayId },
+    select: { kind: true, eloMode: true },
+  });
+  if (matchDay.kind === "SPECIAL" && matchDay.eloMode === "NONE") return;
+
+  const players = await resolvePlayers(tx, allIds);
+  const memberIds = allIds.filter((id) => players.get(id)!.isMember);
+
+  if (memberIds.length > 0) {
+    await tx.eloRating.createMany({
+      data: memberIds.map((userId) => ({ userId, type: match.type, rating: INITIAL_RATING })),
+      skipDuplicates: true,
+    });
+    const ratingRows = await tx.eloRating.findMany({
+      where: { userId: { in: memberIds }, type: match.type },
+    });
+    for (const row of ratingRows) {
+      const player = players.get(row.userId)!;
+      player.rating = row.rating;
+      player.ratingBefore = row.rating;
+      player.gamesPlayed = row.wins + row.losses + row.draws;
+    }
+  }
+
+  const { newRatings, teamAEloChange, teamBEloChange, outcomeForTeamA, outcomeForTeamB } =
+    computeMatchDeltas(match, result, players, teamAIds, teamBIds);
 
   // 게스트는 EloRating/EloHistory에 행을 만들 수 없으므로(User FK) 회원만 기록한다.
   for (const userId of memberIds) {
@@ -232,12 +250,8 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
 
     await tx.eloHistory.create({
       data: {
-        matchId: match.id,
-        userId,
-        type: match.type,
-        ratingBefore: before,
-        ratingAfter: after,
-        delta: after - before,
+        matchId: match.id, userId, type: match.type,
+        ratingBefore: before, ratingAfter: after, delta: after - before,
       },
     });
   }
@@ -249,26 +263,133 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
 }
 
 /**
- * 경기 삭제 등으로 이력이 바뀌었을 때, 남아있는 모든 승인된 경기를
- * approvalSeq 순서대로 처음부터 재생하여 EloRating/EloHistory를 다시 만든다.
- * ELO는 순서에 의존하는 계산이라 부분 수정이 아닌 전체 재계산이 유일하게 안전한 방법이다.
+ * 경기 삭제 등으로 이력이 바뀌었을 때, 남아있는 모든 승인 경기를 approvalSeq
+ * 순서대로 처음부터 재생해 EloRating/EloHistory를 다시 만든다. ELO는 순서에
+ * 의존하는 계산이라 부분 수정이 아닌 전체 재계산이 유일하게 안전한 방법이다.
+ *
+ * 경기마다 DB를 오가면(선수당 update+create) 원격 DB 왕복이 경기 수 x 4~8번씩
+ * 쌓여, 경기가 수십 건만 돼도 트랜잭션 제한 시간을 넘긴다(실제로 55경기에서
+ * 120초를 초과했다). 그래서 참조 데이터를 한 번에 읽어 메모리에서 전부 계산한
+ * 뒤, 쓰기는 createMany + 일괄 UPDATE 몇 번으로 끝낸다.
  */
 export async function recalculateAllElo(tx: Tx) {
+  const [matches, users, guests, matchDays] = await Promise.all([
+    tx.match.findMany({ where: { status: "APPROVED" }, orderBy: { approvalSeq: "asc" } }),
+    tx.user.findMany({ select: { id: true, gender: true } }),
+    tx.eventGuest.findMany({ select: { id: true, gender: true, mmr: true } }),
+    tx.matchDay.findMany({ select: { id: true, kind: true, eloMode: true } }),
+  ]);
+
+  const genderByUser = new Map(users.map((u) => [u.id, u.gender]));
+  const guestById = new Map(guests.map((g) => [g.id, g]));
+  const dayById = new Map(matchDays.map((d) => [d.id, d]));
+
+  // (userId, type) -> 누적 상태. 회원만 추적한다(게스트는 저장하지 않음).
+  const key = (userId: string, type: MatchType) => `${userId}\u0000${type}`;
+  const state = new Map<string, { rating: number; wins: number; losses: number; draws: number }>();
+  const stateOf = (userId: string, type: MatchType) => {
+    const k = key(userId, type);
+    let s = state.get(k);
+    if (!s) {
+      s = { rating: INITIAL_RATING, wins: 0, losses: 0, draws: 0 };
+      state.set(k, s);
+    }
+    return s;
+  };
+
+  const historyRows: {
+    matchId: string; userId: string; type: MatchType;
+    ratingBefore: number; ratingAfter: number; delta: number;
+  }[] = [];
+  const matchEloChanges: { id: string; a: number; b: number }[] = [];
+
+  for (const match of matches) {
+    const day = dayById.get(match.matchDayId);
+    if (day?.kind === "SPECIAL" && day.eloMode === "NONE") continue;
+
+    const teamAIds = [match.teamAPlayer1, match.teamAPlayer2].filter((id): id is string => !!id);
+    const teamBIds = [match.teamBPlayer1, match.teamBPlayer2].filter((id): id is string => !!id);
+    const allIds = [...teamAIds, ...teamBIds];
+
+    // 참가자 상태를 메모리에서 구성한다(applyEloForMatch의 resolvePlayers와 동일 규칙).
+    const players = new Map<string, ResolvedPlayer>();
+    let resolvable = true;
+    for (const id of allIds) {
+      const gender = genderByUser.get(id);
+      if (gender) {
+        const s = stateOf(id, match.type);
+        players.set(id, {
+          rating: s.rating, ratingBefore: s.rating,
+          gamesPlayed: s.wins + s.losses + s.draws,
+          gender, isMember: true,
+        });
+        continue;
+      }
+      const guest = guestById.get(id);
+      if (guest) {
+        players.set(id, {
+          rating: guest.mmr, gamesPlayed: PROVISIONAL_GAMES_THRESHOLD,
+          gender: guest.gender, isMember: false,
+        });
+        continue;
+      }
+      resolvable = false;
+    }
+    // 삭제된 게스트 등으로 참가자를 못 찾는 경기는 재생에서 건너뛴다 —
+    // 여기서 throw하면 과거 한 건 때문에 전체 재계산이 영영 막힌다.
+    if (!resolvable) continue;
+
+    const { newRatings, teamAEloChange, teamBEloChange, outcomeForTeamA, outcomeForTeamB } =
+      computeMatchDeltas(
+        { type: match.type, teamAScore: match.teamAScore!, teamBScore: match.teamBScore! },
+        match.result!, players, teamAIds, teamBIds
+      );
+
+    for (const id of allIds) {
+      if (!players.get(id)!.isMember) continue;
+      const s = stateOf(id, match.type);
+      const before = s.rating;
+      const after = newRatings.get(id)!;
+      const outcome = teamAIds.includes(id) ? outcomeForTeamA : outcomeForTeamB;
+      s.rating = after;
+      if (outcome === "WIN") s.wins += 1;
+      else if (outcome === "LOSS") s.losses += 1;
+      else s.draws += 1;
+      historyRows.push({
+        matchId: match.id, userId: id, type: match.type,
+        ratingBefore: before, ratingAfter: after, delta: after - before,
+      });
+    }
+    matchEloChanges.push({ id: match.id, a: teamAEloChange, b: teamBEloChange });
+  }
+
+  // ── 쓰기 단계 ────────────────────────────────────────────────
   await tx.eloHistory.deleteMany({});
   await tx.eloRating.updateMany({
     data: { rating: INITIAL_RATING, wins: 0, losses: 0, draws: 0 },
   });
-
-  const remainingMatches = await tx.match.findMany({
-    where: { status: "APPROVED" },
-    orderBy: { approvalSeq: "asc" },
-  });
-
-  for (const match of remainingMatches) {
-    await applyEloForMatch(
-      tx,
-      { ...match, teamAScore: match.teamAScore!, teamBScore: match.teamBScore! },
-      match.result!
-    );
+  if (historyRows.length > 0) {
+    await tx.eloHistory.createMany({ data: historyRows });
+  }
+  // 레이팅은 (userId, type)마다 값이 달라 한 번의 updateMany로 못 쓴다 —
+  // VALUES 목록과 조인하는 단일 UPDATE로 왕복을 1회로 줄인다.
+  if (state.size > 0) {
+    const values = Array.from(state.entries()).map(([k, s]) => {
+      const [userId, type] = k.split("\u0000");
+      return Prisma.sql`(${userId}::text, ${type}::"MatchType", ${s.rating}::double precision, ${s.wins}::int, ${s.losses}::int, ${s.draws}::int)`;
+    });
+    await tx.$executeRaw`
+      UPDATE "EloRating" AS r
+      SET "rating" = v.rating, "wins" = v.wins, "losses" = v.losses, "draws" = v.draws
+      FROM (VALUES ${Prisma.join(values)}) AS v("userId", "type", rating, wins, losses, draws)
+      WHERE r."userId" = v."userId" AND r."type" = v."type"`;
+  }
+  if (matchEloChanges.length > 0) {
+    const values = matchEloChanges.map((m) => Prisma.sql`(${m.id}::text, ${m.a}::int, ${m.b}::int)`);
+    await tx.$executeRaw`
+      UPDATE "Match" AS m
+      SET "teamAEloChange" = v.a, "teamBEloChange" = v.b
+      FROM (VALUES ${Prisma.join(values)}) AS v(id, a, b)
+      WHERE m."id" = v.id`;
   }
 }

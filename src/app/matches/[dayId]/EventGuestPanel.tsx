@@ -7,6 +7,7 @@ import { ModalHeader } from "@/components/ModalHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CloseIcon } from "@/components/icons";
 import { GUEST_MMR_MAX, GUEST_MMR_MIN } from "@/lib/validation";
+import { INITIAL_RATING } from "@/lib/elo";
 import {
   addEventGuestAction,
   deleteEventGuestAction,
@@ -179,11 +180,11 @@ function AddGuestModal({ dayId, onClose }: { dayId: string; onClose: () => void 
             min={GUEST_MMR_MIN}
             max={GUEST_MMR_MAX}
             step={10}
-            defaultValue={1200}
+            defaultValue={INITIAL_RATING}
             className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            회원 기본값은 1200입니다. 대진 밸런스 계산에만 쓰이고 게스트 본인의 레이팅은 기록되지 않습니다.
+            회원 기본값은 {INITIAL_RATING}점입니다. 대진 밸런스 계산에만 쓰이고 게스트 본인의 레이팅은 기록되지 않습니다.
           </p>
         </div>
 

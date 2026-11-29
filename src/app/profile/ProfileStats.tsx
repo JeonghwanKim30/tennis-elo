@@ -10,6 +10,7 @@ import { TierBadge } from "@/components/TierBadge";
 import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { useLoadMore } from "@/lib/useLoadMore";
 import { getTier, isPlacement } from "@/lib/tier";
+import { INITIAL_RATING } from "@/lib/elo";
 import type { Match, MatchDay, MatchType } from "@/generated/prisma/client";
 
 type Tab = "all" | "singles" | "doubles";
@@ -72,9 +73,9 @@ export function ProfileStats({
           ) : (
             <>
               <p className="stat-num text-3xl leading-none font-bold text-primary">
-                {Math.round(singles?.rating ?? 1200)}
+                {Math.round(singles?.rating ?? INITIAL_RATING)}
               </p>
-              <TierBadge tier={getTier(singles?.rating ?? 1200)} />
+              <TierBadge tier={getTier(singles?.rating ?? INITIAL_RATING)} />
             </>
           )}
         </div>
@@ -85,9 +86,9 @@ export function ProfileStats({
           ) : (
             <>
               <p className="stat-num text-3xl leading-none font-bold text-primary">
-                {Math.round(doubles?.rating ?? 1200)}
+                {Math.round(doubles?.rating ?? INITIAL_RATING)}
               </p>
-              <TierBadge tier={getTier(doubles?.rating ?? 1200)} />
+              <TierBadge tier={getTier(doubles?.rating ?? INITIAL_RATING)} />
             </>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { INITIAL_RATING } from "@/lib/elo";
 import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON, PAGE_MAIN_WIDE } from "@/lib/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -115,7 +116,7 @@ export default async function MatchDayPage({
 
   const ratingByUserType = new Map(eloRatings.map((r) => [`${r.userId}_${r.type}`, r.rating]));
   function tierFor(userId: string, type: MatchType): Tier {
-    return getTier(ratingByUserType.get(`${userId}_${type}`) ?? 1200);
+    return getTier(ratingByUserType.get(`${userId}_${type}`) ?? INITIAL_RATING);
   }
 
   const scheduled = day.matches.filter((m) => m.status === "PENDING");
@@ -132,8 +133,8 @@ export default async function MatchDayPage({
   const mvpTier = mvp
     ? getTier(
         Math.max(
-          ratingByUserType.get(`${mvp.id}_SINGLES`) ?? 1200,
-          ratingByUserType.get(`${mvp.id}_DOUBLES`) ?? 1200
+          ratingByUserType.get(`${mvp.id}_SINGLES`) ?? INITIAL_RATING,
+          ratingByUserType.get(`${mvp.id}_DOUBLES`) ?? INITIAL_RATING
         )
       )
     : null;

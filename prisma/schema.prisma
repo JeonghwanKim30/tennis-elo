@@ -189,7 +189,7 @@ model EventGuest {
   gender     Gender
   // 관리자가 추정한 실력(ELO 환산값). eloMode=MEMBERS_ONLY인 이벤트에서
   // "상대 실력 추정치"로 계산에만 쓰이고, 게스트 본인의 레이팅은 저장되지 않는다.
-  mmr        Float    @default(1200)
+  mmr        Float    @default(1000)
   createdBy  String
   createdAt  DateTime @default(now())
 
@@ -203,7 +203,7 @@ model EventGuest {
 model EloRating {
   userId String
   type   MatchType
-  rating Float     @default(1200)
+  rating Float     @default(1000)
   wins   Int       @default(0)
   losses Int       @default(0)
   draws  Int       @default(0)

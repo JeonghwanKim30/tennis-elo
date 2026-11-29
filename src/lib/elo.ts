@@ -1,12 +1,30 @@
-export const INITIAL_RATING = 1200;
+// 신규 가입자 기준 점수. ELO는 "차이"만 쓰므로 절대값 자체에는 의미가 없고,
+// 1000이 티어 구간(70점 간격)과 맞물렸을 때 사람이 읽기 가장 직관적이라 채택했다.
+export const INITIAL_RATING = 1000;
 
 // 경기 수가 이 값 이하이면 레이팅이 아직 불안정하다고 보고 K를 높게(더 유동적으로) 잡는다.
 // 리더보드/프로필의 "배치 중(Placement)" 표시도 이 값을 공유한다(lib/tier.ts의
 // isPlacement 참고) — 배치 완료 기준(정식 랭킹 부여)은 K-Factor가 안정화되는
 // 시점과 같은 기준(완료 경기 5회)을 쓰는 게 자연스럽다.
 export const PROVISIONAL_GAMES_THRESHOLD = 5;
-const K_FACTOR_PROVISIONAL = 32;
-const K_FACTOR_ESTABLISHED = 24;
+
+// 배치 구간은 빠르게 제자리를 찾도록 K를 크게 잡고, 그 뒤로는 한 번에 확
+// 떨어뜨리지 않고 K_DECAY_END_GAMES까지 선형으로 낮춘다 — 예전엔 5경기
+// 경계에서 32 -> 24로 뚝 떨어져, 6번째 경기부터 체감이 갑자기 둔해졌다.
+const K_FACTOR_PROVISIONAL = 40;
+const K_FACTOR_ESTABLISHED = 26;
+const K_DECAY_END_GAMES = 15;
+
+// 한 경기로 움직일 수 있는 최대/최소 폭. MOV에 상한이 없던 탓에 배치 중
+// 6:0 같은 경기가 60점대까지 튈 수 있었다.
+//
+// 주의: 이 캡은 "팀 단위 델타"에 걸린다. 복식은 그 델타를 팀원에게 0.7~1.3배로
+// 차등 배분하므로 개인 변동은 최대 MAX_DELTA_PER_MATCH * 1.3까지 나올 수 있다.
+// 개인 몫까지 따로 자르면 두 사람 합이 팀 델타와 어긋나 제로섬이 깨지므로,
+// 합 보존을 우선하고 개인 상한은 배분 클램프로만 제한한다.
+export const MAX_DELTA_PER_MATCH = 40;
+export const MIN_DELTA_PER_MATCH = 2;
+const MAX_MOV_MULTIPLIER = 1.8;
 
 export type MatchOutcome = "WIN" | "LOSS" | "DRAW";
 export type PlayerGender = "MALE" | "FEMALE";
@@ -99,9 +117,30 @@ export function outcomeScore(outcome: MatchOutcome): number {
   return 0.5;
 }
 
-// 경기 수(승+패+무) 기준 가변 K-Factor.
+/**
+ * 경기 수(승+패+무) 기준 가변 K-Factor.
+ * 배치 구간(5경기 이하)은 K_FACTOR_PROVISIONAL로 크게 잡고, 6~15경기 구간은
+ * K_FACTOR_ESTABLISHED까지 선형으로 내린 뒤 그 아래로는 고정한다.
+ */
 export function kFactorFor(gamesPlayed: number): number {
-  return gamesPlayed <= PROVISIONAL_GAMES_THRESHOLD ? K_FACTOR_PROVISIONAL : K_FACTOR_ESTABLISHED;
+  if (gamesPlayed <= PROVISIONAL_GAMES_THRESHOLD) return K_FACTOR_PROVISIONAL;
+  if (gamesPlayed >= K_DECAY_END_GAMES) return K_FACTOR_ESTABLISHED;
+  const progress =
+    (gamesPlayed - PROVISIONAL_GAMES_THRESHOLD) / (K_DECAY_END_GAMES - PROVISIONAL_GAMES_THRESHOLD);
+  return K_FACTOR_PROVISIONAL - (K_FACTOR_PROVISIONAL - K_FACTOR_ESTABLISHED) * progress;
+}
+
+/**
+ * 산출된 변동량에 하한/상한을 씌운다.
+ * - 하한: 이기고도 0점이면 "경기를 왜 했나" 싶으므로 최소 MIN_DELTA_PER_MATCH만큼은 움직인다.
+ *   (무승부로 delta가 정확히 0인 경우는 그대로 0을 유지한다 — 방향이 없는 결과다.)
+ * - 상한: 한 경기가 티어를 통째로 건너뛰게 하지 않도록 MAX_DELTA_PER_MATCH에서 자른다.
+ */
+export function clampDelta(delta: number): number {
+  if (delta === 0) return 0;
+  const sign = delta > 0 ? 1 : -1;
+  const magnitude = Math.min(Math.max(Math.abs(delta), MIN_DELTA_PER_MATCH), MAX_DELTA_PER_MATCH);
+  return sign * magnitude;
 }
 
 export function expectedScore(ratingSelf: number, ratingOpponent: number): number {
@@ -121,7 +160,9 @@ export function movMultiplier(
 ): number {
   const gameDiff = Math.abs(gameScoreA - gameScoreB);
   const raw = Math.log(gameDiff + 1) * (2.2 / ((winnerRating - loserRating) * 0.001 + 2.2));
-  return Math.max(raw, 1.0);
+  // 상한을 두지 않으면 6:0 같은 큰 스코어차에서 배율이 2배 가까이 올라가,
+  // 배치 중 K와 겹칠 때 한 경기로 60점대가 움직였다.
+  return Math.min(Math.max(raw, 1.0), MAX_MOV_MULTIPLIER);
 }
 
 export interface EloMatchInput {
@@ -165,7 +206,8 @@ export function calculateEloChange(input: EloMatchInput): EloMatchResult {
   const mov = movMultiplier(gameScoreA, gameScoreB, winnerRating, loserRating);
 
   // 0에 -1을 곱하면 -0이 나와 이후 정수 비교/직렬화에서 미묘한 문제를 일으킬 수 있으므로 정규화한다.
-  const deltaA = Math.round(kFactor * mov * genderMultiplier * (actualA - expectedA)) || 0;
+  const raw = Math.round(kFactor * mov * genderMultiplier * (actualA - expectedA)) || 0;
+  const deltaA = clampDelta(raw);
 
   return { deltaA, deltaB: deltaA === 0 ? 0 : -deltaA, expectedA, kFactor, movMultiplier: mov };
 }
@@ -203,10 +245,37 @@ export interface PlayerEloInput {
   gamesPlayed: number;
 }
 
+/**
+ * 복식 팀 레이팅을 낼 때 "약한 쪽"에 싣는 비중.
+ *
+ * 단순 평균(0.5)으로 잡으면 약한 파트너가 자산처럼 계산되는데, 실제 복식에서
+ * 약한 쪽은 상대가 집중 공략하는 부채에 가깝다. 그래서 팀 실력을 평균보다
+ * 낮게 추정해야 "에이스+하위권" 팀의 기댓값이 현실에 맞고, 이겼을 때 보상이
+ * 커지고 졌을 때 손실이 줄어든다.
+ */
+const DOUBLES_WEAKER_WEIGHT = 0.55;
+
 // 팀 델타를 팀원 개인 레이팅 차이에 따라 차등 배분할 때 쓰는 보정 계수.
-const DOUBLES_INDIVIDUAL_WEIGHT_ALPHA = 1.0;
+// 1.0에서는 격차 300일 때 에이스의 승/패 몫이 +8/-16(2배)까지 벌어져, 공정한
+// 5:5 경기에서도 손익분기 승률이 68%까지 올라갔다(실력 역행). 0.4로 낮춘다.
+const DOUBLES_INDIVIDUAL_WEIGHT_ALPHA = 0.4;
+
+// 개인 몫이 균등분배 대비 벗어날 수 있는 범위. 팀 내 격차가 아무리 커져도
+// 한쪽이 짊어지는 몫을 1.3배로 묶어 손익분기 승률이 무한정 올라가지 않게 한다.
+const DOUBLES_SHARE_MIN = 0.7;
+const DOUBLES_SHARE_MAX = 1.3;
+
+/**
+ * 복식 팀의 대표 레이팅 — 약한 쪽에 DOUBLES_WEAKER_WEIGHT만큼 가중한다.
+ * 두 명이 같은 레이팅이면 평균과 동일한 값이 나온다.
+ */
+export function doublesTeamRating(rating1: number, rating2: number): number {
+  const weak = Math.min(rating1, rating2);
+  const strong = Math.max(rating1, rating2);
+  return weak * DOUBLES_WEAKER_WEIGHT + strong * (1 - DOUBLES_WEAKER_WEIGHT);
+}
 // 레이팅 격차를 정규화하는 기준값 — expectedScore()의 /400과 같은 기준을
-// 쓴다. 예전엔 팀 평균 레이팅(1200~1600대)으로 나눴는데, 그러면 흔한
+// 쓴다. 예전엔 팀 평균 레이팅으로 나눴는데, 그러면 흔한
 // 격차(100~150점)가 평균 대비 겨우 8~12%로 작게 취급돼 가중치 차이가
 // 1~2%밖에 안 나고, 그 결과 delta 10~20 같은 흔한 팀 델타에서는 0.x점
 // 차이가 정수 반올림에 묻혀 둘 다 완전히 같은 값으로 나오는 버그가 있었다
@@ -241,11 +310,13 @@ export function distributeDoublesDelta(
   const teamAvg = (rating1 + rating2) / 2;
 
   const isGain = baseDelta > 0;
-  // 음수 가중치(극단적인 레이팅 격차)로 배분 방향이 뒤집히지 않도록 0 이상으로 고정한다.
+  // 가중치를 [DOUBLES_SHARE_MIN, DOUBLES_SHARE_MAX]로 묶는다. 예전엔 하한이 0이라
+  // 격차가 벌어질수록 한쪽 몫이 끝없이 커져(격차 400에서 2.8배) 에이스가 공정한
+  // 경기에서도 손익분기 승률 73%를 요구받았다.
   const weightOf = (rating: number) => {
     const diff = rating - teamAvg;
     const raw = isGain ? 1.0 - (alpha * diff) / DOUBLES_GAP_REFERENCE : 1.0 + (alpha * diff) / DOUBLES_GAP_REFERENCE;
-    return Math.max(0, raw);
+    return Math.min(Math.max(raw, DOUBLES_SHARE_MIN), DOUBLES_SHARE_MAX);
   };
 
   const weight1 = weightOf(rating1);
@@ -270,8 +341,9 @@ export function calculateDoublesElo(
   resultForTeamA: MatchOutcome,
   genderMultiplier = 1.0
 ): { teamA: [number, number]; teamB: [number, number] } & EloMatchResult {
-  const ratingA = (teamA[0].rating + teamA[1].rating) / 2;
-  const ratingB = (teamB[0].rating + teamB[1].rating) / 2;
+  // 팀 실력은 단순 평균이 아니라 약한 쪽에 가중해 추정한다(doublesTeamRating 주석 참고).
+  const ratingA = doublesTeamRating(teamA[0].rating, teamA[1].rating);
+  const ratingB = doublesTeamRating(teamB[0].rating, teamB[1].rating);
   const gamesPlayedA = Math.min(teamA[0].gamesPlayed, teamA[1].gamesPlayed);
   const gamesPlayedB = Math.min(teamB[0].gamesPlayed, teamB[1].gamesPlayed);
 

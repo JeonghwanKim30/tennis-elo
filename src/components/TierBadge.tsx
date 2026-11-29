@@ -1,3 +1,4 @@
+import { INITIAL_RATING } from "@/lib/elo";
 import { getTier, type Tier } from "@/lib/tier";
 
 const SIZE_CLASSES = {
@@ -17,7 +18,7 @@ export function TierBadge({
   tier?: Tier;
   size?: "sm" | "md";
 }) {
-  const tier = tierProp ?? getTier(rating ?? 1200);
+  const tier = tierProp ?? getTier(rating ?? INITIAL_RATING);
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full font-bold ${SIZE_CLASSES[size]}`}
