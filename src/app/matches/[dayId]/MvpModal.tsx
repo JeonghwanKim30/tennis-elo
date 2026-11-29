@@ -56,11 +56,11 @@ export function MvpModal({
 
           <div className="mt-5 flex justify-center gap-6">
             <div>
-              <p className="font-display text-3xl font-bold text-primary">+{totalEloGain}</p>
+              <p className="stat-num text-3xl font-bold text-primary">+{totalEloGain}</p>
               <p className="text-xs text-muted-foreground">획득 ELO</p>
             </div>
             <div>
-              <p className="font-display text-3xl font-bold">
+              <p className="stat-num text-3xl font-bold">
                 {wins}승 {losses}패
               </p>
               <p className="text-xs text-muted-foreground">당일 전적</p>

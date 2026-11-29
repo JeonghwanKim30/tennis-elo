@@ -28,7 +28,7 @@ export function MatchComposerPanel({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">경기 추가</h2>
+        <h2 className="text-base leading-tight font-semibold">경기 추가</h2>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}

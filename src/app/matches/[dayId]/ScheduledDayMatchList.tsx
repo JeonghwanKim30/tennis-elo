@@ -77,8 +77,8 @@ const ScheduledDayMatchRow = memo(function ScheduledDayMatchRow({ item: m }: { i
     );
   }
   return (
-    <li className="surface-card px-5 py-4">
-      <p className="mb-2 text-sm text-muted-foreground">{m.typeLabel} · 점수 입력 대기 중</p>
+    <li className="surface-card px-3 py-2.5">
+      <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">{m.typeLabel} · 점수 입력 대기 중</p>
       <MatchupRow
         type={m.type}
         teamA1={m.teamA1}

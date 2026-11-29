@@ -38,7 +38,7 @@ export function UserListRow({
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-3 px-4 py-3 transition-all duration-200 ease-out ${
+      className={`flex flex-wrap items-center gap-2 px-3 py-2 transition-all duration-200 ease-out ${
         removing ? "-translate-x-2 opacity-0" : "opacity-100"
       }`}
     >

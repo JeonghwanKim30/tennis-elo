@@ -60,6 +60,17 @@ body {
   font-family: var(--font-pretendard), Arial, Helvetica, sans-serif;
 }
 
+/* 핵심 수치(ELO, 경기 수, 스코어) 전용 — 숫자 위주의 "스포츠 스탯" 표기.
+   tabular-nums로 숫자 폭을 고정해, 자릿수가 달라도 목록에서 세로줄이
+   흔들리지 않게 한다(1과 7의 폭이 달라 순위표가 들쭉날쭉해지는 문제).
+   크기/굵기는 쓰는 자리마다 달라서 여기서 정하지 않는다 — Tailwind 유틸리티로
+   덮을 수 있게 font-size를 비워둔다(lib/ui.ts의 UI_STAT 주석 참고). */
+.stat-num {
+  font-family: var(--font-barlow-condensed), var(--font-pretendard), Arial, Helvetica, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
 /* 입력창은 다크모드에서도 항상 흰 배경 + 진한 텍스트로 고정 (배경색을 따로 안 준 폼 요소가
    본문의 밝은 전경색을 그대로 물려받아 다크모드에서 글자가 안 보이는 문제 방지) */
 input,

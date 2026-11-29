@@ -1,5 +1,7 @@
 "use client";
 
+import { BTN_PILL } from "@/lib/ui";
+
 import { useMemo, useState, useTransition } from "react";
 import { MatchupRow } from "@/components/MatchupRow";
 import { PlayerBadge } from "@/components/PlayerBadge";
@@ -105,7 +107,7 @@ export function EventTimelineBoard({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">타임라인 대진표</h2>
+        <h2 className="text-base leading-tight font-semibold">타임라인 대진표</h2>
         <span className="shrink-0 rounded-full bg-amber-200/70 px-2.5 py-1 text-xs font-bold text-amber-900">
           배치 {placedCount} / {plannedMatchCount}
         </span>
@@ -523,7 +525,7 @@ function TypePill({
     <button
       type="button"
       onClick={() => onSelect(value)}
-      className={`tab-pill btn-press touch-target flex-1 rounded-full py-1.5 text-sm font-medium ${
+      className={`${BTN_PILL} flex-1 ${
         isActive ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
       }`}
     >

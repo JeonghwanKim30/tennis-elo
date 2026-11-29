@@ -46,9 +46,9 @@ export function CompletedMatchList({ items }: { items: CompletedMatchItem[] }) {
 // 더보기 클릭 사이에 유지된다).
 const CompletedMatchRow = memo(function CompletedMatchRow({ item: m }: { item: CompletedMatchItem }) {
   return (
-    <li className="surface-card space-y-3 px-5 py-4">
+    <li className="surface-card space-y-2 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{m.dateTypeLabel}</p>
+        <p className="text-[11px] leading-tight text-muted-foreground">{m.dateTypeLabel}</p>
         <SquareDeleteButton action={m.deleteAction} label="경기 삭제" />
       </div>
       <MatchupRow

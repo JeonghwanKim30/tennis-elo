@@ -80,7 +80,7 @@ export const RecapCard = forwardRef<HTMLDivElement, { data: RecapCardData }>(fun
           <p className="leading-tight font-medium break-keep whitespace-nowrap text-[#5f7b70]" style={{ fontSize: "11px" }}>
             기간 내 ELO 변동
           </p>
-          <p className="font-display leading-none font-extrabold whitespace-nowrap" style={{ color: eloColor, fontSize: "38px" }}>
+          <p className="stat-num leading-none font-extrabold whitespace-nowrap" style={{ color: eloColor, fontSize: "38px" }}>
             {eloSign}
             {stats.eloChange}
           </p>
@@ -143,7 +143,7 @@ export const RecapCard = forwardRef<HTMLDivElement, { data: RecapCardData }>(fun
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="shrink-0 text-center">
-      <p className="font-display leading-tight font-bold whitespace-nowrap" style={{ fontSize: "17px" }}>
+      <p className="stat-num leading-tight font-bold whitespace-nowrap" style={{ fontSize: "17px" }}>
         {value}
       </p>
       <p className="text-[9px] leading-tight whitespace-nowrap text-[#5f7b70]">{label}</p>

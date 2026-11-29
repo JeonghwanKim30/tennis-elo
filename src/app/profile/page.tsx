@@ -1,3 +1,4 @@
+import { PAGE_MAIN_NARROW } from "@/lib/ui";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { avatarSrc } from "@/lib/avatar";
@@ -98,14 +99,14 @@ export default async function ProfilePage() {
   const playerById = buildPlayerDirectory(allUsers, allGuests);
 
   return (
-    <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
+    <main className={PAGE_MAIN_NARROW}>
       {/* items-start + 살짝의 top padding으로 이름/전화번호가 아바타 머리 높이
           쪽에 오도록 맞춘다(기존에는 items-center라 아바타 정중앙에 맞춰져 있었음). */}
       <div className="flex items-start gap-4">
         <AvatarUploader currentSrc={avatarSrc(user)} />
         <div className="min-w-0 pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-bold">{user.name}</h1>
+            <h1 className="truncate text-xl leading-tight font-bold">{user.name}</h1>
             {headerPlacement ? <PlacementBadge /> : <TierBadge rating={tierRating} />}
             {headerPlacement ? (
               <PlacementInfoModal completed={peakTotal} />

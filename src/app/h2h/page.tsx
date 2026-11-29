@@ -1,3 +1,4 @@
+import { PAGE_MAIN_NARROW } from "@/lib/ui";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import type { Match } from "@/generated/prisma/client";
@@ -122,15 +123,15 @@ export default async function H2HPage({
     : [];
 
   return (
-    <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
-      <h1 className="text-2xl font-bold">상대전적</h1>
+    <main className={PAGE_MAIN_NARROW}>
+      <h1 className="text-xl leading-tight font-bold">상대전적</h1>
 
       <SearchForm players={searchablePlayers} defaultValue={playerId} />
 
       {playerId && (
         <div className="space-y-8">
           <section>
-            <h2 className="mb-3 text-lg font-semibold">
+            <h2 className="mb-2 text-base leading-tight font-semibold">
               {nameById.get(playerId) ?? "?"}의 상대별 전적
             </h2>
             {opponentRows.length === 0 ? (
@@ -143,7 +144,7 @@ export default async function H2HPage({
                   return (
                     <div
                       key={row.opponentId}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
+                      className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2">
                         {opponent ? (
@@ -152,13 +153,13 @@ export default async function H2HPage({
                             className="btn-press flex min-w-0 items-center gap-2"
                           >
                             <Avatar src={opponent.avatarSrc} size="sm" />
-                            <span className="min-w-0 truncate font-medium">{opponent.name}</span>
+                            <span className="min-w-0 truncate text-sm leading-tight font-medium">{opponent.name}</span>
                           </Link>
                         ) : (
                           <span>?</span>
                         )}
                       </div>
-                      <span className="w-full shrink-0 pl-11 text-sm leading-relaxed text-foreground/80 sm:w-auto sm:pl-0">
+                      <span className="shrink-0 text-[11px] leading-tight whitespace-nowrap text-muted-foreground">
                         {row.wins}승 {row.draws}무 {row.losses}패 (총 {row.total}경기)
                       </span>
                     </div>
@@ -169,7 +170,7 @@ export default async function H2HPage({
           </section>
 
           <section>
-            <h2 className="mb-3 text-lg font-semibold">최근 경기</h2>
+            <h2 className="mb-2 text-base leading-tight font-semibold">최근 경기</h2>
             <RecentMatchList items={recentMatches} />
           </section>
         </div>

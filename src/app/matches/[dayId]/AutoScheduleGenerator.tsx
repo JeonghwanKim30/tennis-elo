@@ -45,7 +45,7 @@ export function AutoScheduleGenerator({ dayId, participants }: { dayId: string; 
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">복식 대진표 자동 생성</h2>
+        <h2 className="text-base leading-tight font-semibold">복식 대진표 자동 생성</h2>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}

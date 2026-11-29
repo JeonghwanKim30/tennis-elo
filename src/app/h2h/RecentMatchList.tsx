@@ -44,8 +44,8 @@ export function RecentMatchList({ items }: { items: RecentMatchItem[] }) {
 // 넘기므로 비교도 참조 1개로 끝난다.
 const RecentMatchRow = memo(function RecentMatchRow({ item: m }: { item: RecentMatchItem }) {
   return (
-    <li className="surface-card px-5 py-4 text-sm">
-      <p className="mb-2 text-muted-foreground">
+    <li className="surface-card px-3 py-2.5">
+      <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">
         {m.typeLabel} · {m.dateLabel}
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -53,11 +53,11 @@ const RecentMatchRow = memo(function RecentMatchRow({ item: m }: { item: RecentM
           {m.opponents.map((p) => (
             <Link key={p.id} href={`/profile/${p.id}`} className="btn-press flex max-w-[6rem] items-center gap-1">
               <Avatar src={p.avatarSrc} size="sm" />
-              <span className="truncate">{p.name}</span>
+              <span className="truncate text-sm leading-tight font-medium">{p.name}</span>
             </Link>
           ))}
         </div>
-        <span className="font-medium">
+        <span className="text-xs leading-tight font-medium">
           — {m.outcomeLabel}
           {m.scoreLabel}
         </span>

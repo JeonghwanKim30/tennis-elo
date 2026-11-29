@@ -93,7 +93,7 @@ export async function ScoreSection() {
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="mb-3 text-lg font-semibold">
+        <h2 className="mb-2 text-base leading-tight font-semibold">
           예정된 경기 — 점수 입력 ({scheduledItems.length})
         </h2>
         {scheduledItems.length === 0 ? (
@@ -104,7 +104,7 @@ export async function ScoreSection() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">완료된 경기</h2>
+        <h2 className="mb-2 text-base leading-tight font-semibold">완료된 경기</h2>
         {completedItems.length === 0 ? (
           <p className="text-sm text-muted-foreground">완료된 경기가 없습니다.</p>
         ) : (

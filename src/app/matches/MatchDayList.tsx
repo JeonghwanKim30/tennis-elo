@@ -1,5 +1,7 @@
 "use client";
 
+import { BTN_PILL } from "@/lib/ui";
+
 import { memo, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { TrashIcon } from "@/components/icons";
@@ -115,7 +117,7 @@ export function MatchDayList({
             type="button"
             onClick={toggleMineOnly}
             aria-pressed={mineOnly}
-            className={`tab-pill btn-press touch-target rounded-full px-4 py-2 text-xs font-medium ${
+            className={`${BTN_PILL} ${
               mineOnly ? "bg-accent/40 text-accent-foreground" : "bg-muted text-foreground/70"
             }`}
           >
@@ -200,21 +202,21 @@ const MatchDayCard = memo(function MatchDayCard({
       <Link
         href={`/matches/${day.id}`}
         prefetch
-        className={`btn-press block space-y-2.5 px-5 py-4 ${isAdmin ? "pr-14" : ""}`}
+        className={`btn-press block space-y-1.5 px-3 py-2.5 ${isAdmin ? "pr-14" : ""}`}
       >
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {day.isEvent && (
-              <span className="shrink-0 rounded-full bg-amber-200/70 px-2 py-0.5 text-xs font-bold text-amber-900">
+              <span className="shrink-0 rounded-full bg-amber-200/70 px-2 py-0.5 text-[11px] leading-none font-bold whitespace-nowrap text-amber-900">
                 🎪 이벤트
               </span>
             )}
-            <span className="truncate font-medium">{day.title ?? day.dateLabel}</span>
-            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+            <span className="truncate text-sm leading-tight font-medium">{day.title ?? day.dateLabel}</span>
+            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] leading-none font-semibold whitespace-nowrap text-primary">
               {day.dDayLabel}
             </span>
             {(day.time || day.location) && (
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 text-[11px] leading-tight text-muted-foreground">
                 {[day.time, day.location].filter(Boolean).join(" · ")}
               </span>
             )}
@@ -236,7 +238,7 @@ const MatchDayCard = memo(function MatchDayCard({
         {/* 이벤트는 카드 제목 자리를 이벤트명이 차지하므로, 날짜와 진행 요약
             (시간·코트 수·경기 수)을 바로 아래 한 줄로 따로 보여준다. */}
         {day.isEvent && (
-          <p className="text-xs font-medium text-amber-900/80">
+          <p className="text-[11px] leading-tight font-medium text-amber-900/80">
             {[day.dateLabel, day.eventSummary].filter(Boolean).join(" · ")}
           </p>
         )}

@@ -44,7 +44,7 @@ export function UserManagementList({
 
   return (
     <section>
-      <h2 className="mb-3 text-lg font-semibold">유저 관리 ({users.length})</h2>
+      <h2 className="mb-2 text-base leading-tight font-semibold">유저 관리 ({users.length})</h2>
       <div className="surface-card divide-y divide-border">
         {users.map((u) => {
           const isSelf = u.id === currentAdminId;

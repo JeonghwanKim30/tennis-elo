@@ -47,8 +47,8 @@ export function CompletedDayMatchList({ items }: { items: CompletedDayMatchItem[
 // 더보기 클릭 사이에 유지된다).
 const CompletedDayMatchRow = memo(function CompletedDayMatchRow({ item: m }: { item: CompletedDayMatchItem }) {
   return (
-    <li className="surface-card px-5 py-4">
-      <p className="mb-2 text-sm text-muted-foreground">{m.typeLabel}</p>
+    <li className="surface-card px-3 py-2.5">
+      <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">{m.typeLabel}</p>
       <MatchupRow
         type={m.type}
         teamA1={m.teamA1}

@@ -1,5 +1,7 @@
 "use client";
 
+import { BTN_PILL } from "@/lib/ui";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -27,7 +29,7 @@ export function NavTabs({ items }: { items: NavTabItem[] }) {
             href={item.href}
             prefetch
             aria-current={active ? "page" : undefined}
-            className={`tab-pill btn-press touch-target shrink-0 rounded-full px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+            className={`${BTN_PILL} shrink-0 transition-colors ${
               active
                 ? "bg-primary text-white shadow-sm shadow-primary/30"
                 : "bg-muted text-foreground/70"

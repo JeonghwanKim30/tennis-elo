@@ -1,3 +1,4 @@
+import { BTN_PILL, PAGE_MAIN_WIDE } from "@/lib/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -153,16 +154,16 @@ export default async function MatchDayPage({
   }));
 
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-4 py-12">
+    <main className={PAGE_MAIN_WIDE}>
       {/* 이벤트는 제목이 주인공이고 날짜·진행시간·코트 수가 부제가 된다.
           일반 경기일은 기존처럼 날짜가 제목이다. */}
-      <div className={isEvent ? "surface-card event-card px-5 py-4" : undefined}>
+      <div className={isEvent ? "surface-card event-card px-3 py-2.5" : undefined}>
         {isEvent && (
           <span className="mb-1 inline-block rounded-full bg-amber-200/70 px-2 py-0.5 text-xs font-bold text-amber-900">
             🎪 특수 이벤트
           </span>
         )}
-        <h1 className="text-2xl font-bold">{isEvent ? day.title : `${dateLabel} 경기`}</h1>
+        <h1 className="text-xl leading-tight font-bold">{isEvent ? day.title : `${dateLabel} 경기`}</h1>
         {isEvent ? (
           <p className="mt-1 text-sm text-amber-900/80">
             {[
@@ -193,8 +194,8 @@ export default async function MatchDayPage({
 
       <MatchDayPhotoGallery dayId={day.id} dateLabel={dateLabel} initialPhotos={photos} canManage={!!user} />
 
-      <section className="surface-card p-5">
-        <h2 className="mb-3 text-lg font-semibold">참석 여부</h2>
+      <section className="surface-card px-3 py-2.5">
+        <h2 className="mb-2 text-base leading-tight font-semibold">참석 여부</h2>
 
         <div className="mb-4 flex flex-wrap justify-center gap-2 sm:justify-start">
           {(["ALL", "ATTENDING", "NOT_ATTENDING", "PENDING"] as const).map((key) => (
@@ -203,7 +204,7 @@ export default async function MatchDayPage({
               href={key === "ALL" ? `/matches/${day.id}` : `/matches/${day.id}?rsvp=${key}`}
               scroll={false}
               aria-current={rsvpFilter === key ? "page" : undefined}
-              className={`tab-pill btn-press touch-target rounded-full px-3 py-1.5 text-xs font-medium ${
+              className={`${BTN_PILL} ${
                 rsvpFilter === key ? "bg-primary text-white" : "bg-muted text-foreground/70"
               }`}
             >
@@ -310,7 +311,7 @@ export default async function MatchDayPage({
       )}
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">예정된 경기 ({scheduled.length})</h2>
+        <h2 className="mb-2 text-base leading-tight font-semibold">예정된 경기 ({scheduled.length})</h2>
         {scheduled.length === 0 ? (
           <p className="text-sm text-muted-foreground">점수 입력을 기다리는 경기가 없습니다.</p>
         ) : (
@@ -355,7 +356,7 @@ export default async function MatchDayPage({
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">완료된 경기</h2>
+          <h2 className="text-base leading-tight font-semibold">완료된 경기</h2>
           {mvp && mvpResult && mvpTier && (
             <MvpModal
               dateLabel={day.date.toISOString().slice(0, 10)}

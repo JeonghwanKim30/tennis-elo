@@ -31,7 +31,7 @@ export function ScoreStepper({
         +
       </button>
       <div className="flex h-14 w-10 items-center justify-center border-y border-border bg-card">
-        <span className="font-display text-3xl leading-none font-extrabold text-primary">{value}</span>
+        <span className="stat-num text-3xl leading-none font-extrabold text-primary">{value}</span>
       </div>
       <button
         type="button"

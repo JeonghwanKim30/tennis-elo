@@ -44,7 +44,7 @@ export function TeddiWordmark({
   return (
     <span className={`inline-flex ${flexDir} items-center gap-2 ${className}`}>
       <TeddiMark className={markSize} />
-      <span className={`font-display ${textSize} font-bold tracking-wide text-primary`}>
+      <span className={`stat-num ${textSize} font-bold tracking-wide text-primary`}>
         TEDDI.B
       </span>
     </span>

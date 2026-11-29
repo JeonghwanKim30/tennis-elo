@@ -43,7 +43,7 @@ export function PlayerBadge({
       >
         <Avatar src={avatarSrc} size={size} />
       </div>
-      <span className="w-full truncate text-sm font-medium text-foreground">{name}</span>
+      <span className="w-full truncate text-sm leading-tight font-medium text-foreground">{name}</span>
     </div>
   );
 

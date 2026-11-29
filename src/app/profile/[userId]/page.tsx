@@ -1,3 +1,4 @@
+import { PAGE_MAIN_NARROW } from "@/lib/ui";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
@@ -89,12 +90,12 @@ export default async function PublicProfilePage({
   const playerById = buildPlayerDirectory(allUsers, allGuests);
 
   return (
-    <main className="mx-auto max-w-2xl space-y-8 px-4 py-12">
+    <main className={PAGE_MAIN_NARROW}>
       <div className="flex items-start gap-4">
         <Avatar src={avatarSrc(profileUser)} size="lg" className="shadow-md shadow-primary/10" />
         <div className="min-w-0 pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-2xl font-bold">{profileUser.name}</h1>
+            <h1 className="truncate text-xl leading-tight font-bold">{profileUser.name}</h1>
             {headerPlacement ? <PlacementBadge /> : <TierBadge rating={tierRating} />}
             {headerPlacement ? (
               <PlacementInfoModal completed={peakTotal} />

@@ -38,7 +38,7 @@ export function PendingUsersList({
 
   return (
     <section>
-      <h2 className="mb-3 text-lg font-semibold">가입 승인 대기 ({users.length})</h2>
+      <h2 className="mb-2 text-base leading-tight font-semibold">가입 승인 대기 ({users.length})</h2>
       <div className="surface-card divide-y divide-border">
         {users.map((u) => (
           <UserListRow

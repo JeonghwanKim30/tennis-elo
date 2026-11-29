@@ -1,5 +1,7 @@
 "use client";
 
+import { BTN_PILL } from "@/lib/ui";
+
 import { useRef, useState, useTransition } from "react";
 import { toBlob } from "html-to-image";
 import { kstDateString } from "@/lib/date";
@@ -205,7 +207,7 @@ function ModeButton({
     <button
       type="button"
       onClick={() => onSelect(mode)}
-      className={`tab-pill btn-press touch-target flex-1 rounded-full py-1.5 text-sm font-medium ${
+      className={`${BTN_PILL} flex-1 ${
         isActive ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
       }`}
     >

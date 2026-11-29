@@ -1,5 +1,7 @@
 "use client";
 
+import { BTN_PILL } from "@/lib/ui";
+
 import { useState } from "react";
 import { RegisterMatchDayForm } from "./RegisterMatchDayForm";
 import { RegisterEventDayForm } from "./RegisterEventDayForm";
@@ -57,7 +59,7 @@ function TypeButton({
       type="button"
       onClick={() => onSelect(type)}
       aria-pressed={isActive}
-      className={`tab-pill btn-press touch-target flex-1 rounded-full px-4 py-2 text-sm font-medium ${
+      className={`${BTN_PILL} flex-1 ${
         isActive
           ? type === "SPECIAL"
             ? "bg-amber-300 text-amber-900 shadow-sm shadow-amber-300/40"

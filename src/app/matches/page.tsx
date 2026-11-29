@@ -1,3 +1,4 @@
+import { BTN_PILL, PAGE_MAIN_NARROW } from "@/lib/ui";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { avatarSrc } from "@/lib/avatar";
@@ -106,7 +107,7 @@ export default async function MatchesPage({
   daysWithDiff.sort((a, b) => Math.abs(a.diffDays) - Math.abs(b.diffDays) || a.diffDays - b.diffDays);
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+    <main className={PAGE_MAIN_NARROW}>
       <div className="space-y-3">
         <div className="flex w-full flex-nowrap items-center justify-between gap-2">
           <h1 className="shrink-0 text-xl font-bold whitespace-nowrap sm:text-2xl">경기 목록</h1>
@@ -117,7 +118,7 @@ export default async function MatchesPage({
                 href={buildScopeHref(key)}
                 scroll={false}
                 aria-current={scope === key ? "page" : undefined}
-                className={`tab-pill btn-press touch-target rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap sm:px-3 sm:py-1.5 sm:text-sm ${
+                className={`${BTN_PILL} ${
                   scope === key ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
                 }`}
               >

@@ -60,7 +60,7 @@ export function MatchScoreCard({
   const formId = useId();
 
   return (
-    <div className="surface-card space-y-3 px-5 py-4">
+    <div className="surface-card space-y-2 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{statusLabel}</p>
         <div className="flex shrink-0 items-center gap-1.5">

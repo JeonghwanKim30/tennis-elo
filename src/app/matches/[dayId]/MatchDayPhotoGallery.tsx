@@ -128,7 +128,7 @@ export function MatchDayPhotoGallery({
 
   return (
     <section className="surface-card space-y-3 p-4">
-      <h2 className="text-sm font-semibold text-muted-foreground">
+      <h2 className="text-base leading-tight font-semibold">
         현장 사진 ({photos.length}/{MAX_PHOTOS_PER_DAY})
       </h2>
 

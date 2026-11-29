@@ -39,7 +39,7 @@ export function EventGuestPanel({
   return (
     <section className="surface-card event-card p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">게스트 ({guests.length})</h2>
+        <h2 className="text-base leading-tight font-semibold">게스트 ({guests.length})</h2>
         {canManage && (
           <button
             type="button"

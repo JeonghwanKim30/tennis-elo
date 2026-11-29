@@ -35,7 +35,7 @@ export function PlacementInfoModal({ completed }: { completed: number }) {
             최초 {PLACEMENT_TOTAL}경기까지는 배치 경기(Placement) 기간입니다. {PLACEMENT_TOTAL}경기를 모두
             완료해야 정식 랭킹과 티어가 부여됩니다.
           </p>
-          <p className="mt-3 font-display text-2xl font-bold text-primary">
+          <p className="mt-3 stat-num text-2xl font-bold text-primary">
             현재 진행: {completed} / {PLACEMENT_TOTAL}경기
           </p>
           <button

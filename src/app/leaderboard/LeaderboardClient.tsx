@@ -7,6 +7,7 @@ import { TierBadge, PlacementBadge } from "@/components/TierBadge";
 import type { Gender } from "@/generated/prisma/client";
 import { getTier, isPlacement, compareForRanking } from "@/lib/tier";
 import { buildMatchCountRanking, type MatchCountRow } from "@/lib/leaderboard";
+import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON } from "@/lib/ui";
 
 type GenderFilter = "ALL" | "FEMALE" | "MALE";
 const GENDER_TABS: { key: GenderFilter; label: string }[] = [
@@ -29,12 +30,11 @@ const TAB_TITLE: Record<RankingTab, string> = {
   MATCHES: "경기 수 랭킹",
 };
 
-// 알약 버튼 공통 클래스 — 탭/필터가 한 줄에 여러 개 늘어서므로 높이와 글자를
-// 한 단계씩 줄여 상단 영역이 목록을 밀어내지 않게 한다.
-const PILL_BASE =
-  "tab-pill btn-press touch-target-sm rounded-full px-2.5 py-1 text-xs leading-tight font-medium whitespace-nowrap";
-const PILL_ON = "bg-primary text-white shadow-sm shadow-primary/30";
-const PILL_OFF = "bg-muted text-foreground/70";
+// 알약 버튼 스타일은 앱 전체가 공유한다(lib/ui.ts) — 탭/필터가 화면마다
+// 다른 크기로 벌어지지 않게 한 곳에서 관리한다.
+const PILL_BASE = BTN_PILL;
+const PILL_ON = BTN_PILL_ON;
+const PILL_OFF = BTN_PILL_OFF;
 
 export interface LeaderboardRow {
   userId: string;
@@ -190,7 +190,7 @@ const MatchCountRowItem = memo(function MatchCountRowItem({
       {/* 수치는 오른쪽에 두 줄로 쌓는다 — 한 줄로 늘어놓으면 좁은 화면에서
           이름 칸을 잠식해 세 글자 이름까지 "김정..."으로 잘렸다. */}
       <div className="flex shrink-0 flex-col items-end leading-tight">
-        <span className="font-display text-base leading-none font-semibold whitespace-nowrap text-primary">
+        <span className="stat-num text-base leading-none font-semibold whitespace-nowrap text-primary">
           {row.totalMatches}
           <span className="ml-0.5 text-[11px] font-medium text-muted-foreground">경기</span>
         </span>
@@ -229,7 +229,7 @@ const LeaderboardRowItem = memo(function LeaderboardRowItem({ row, rank }: { row
           무승부는 있을 때만 붙인다. */}
       <div className="flex shrink-0 flex-col items-end leading-tight">
         <span
-          className={`font-display leading-none font-semibold whitespace-nowrap ${
+          className={`stat-num leading-none font-semibold whitespace-nowrap ${
             placement ? "text-xs text-muted-foreground" : "text-base text-primary"
           }`}
         >

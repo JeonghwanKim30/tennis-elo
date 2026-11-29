@@ -1,5 +1,7 @@
 "use client";
 
+import { BTN_PILL } from "@/lib/ui";
+
 import { memo, useCallback, useMemo, useState } from "react";
 import { RESULT_LABEL } from "@/lib/matchDisplay";
 import { type TeamPlayer } from "@/components/TeamBadges";
@@ -62,27 +64,27 @@ export function ProfileStats({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="surface-card space-y-1.5 p-4 text-center">
-          <p className="text-sm text-muted-foreground">단식 ELO</p>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="surface-card space-y-1 px-3 py-2.5 text-center">
+          <p className="text-[11px] leading-tight text-muted-foreground">단식 ELO</p>
           {isPlacement(singlesTotal) ? (
-            <p className="font-display text-2xl font-bold text-muted-foreground">배치 중</p>
+            <p className="stat-num text-xl leading-none font-bold text-muted-foreground">배치 중</p>
           ) : (
             <>
-              <p className="font-display text-4xl font-bold text-primary">
+              <p className="stat-num text-3xl leading-none font-bold text-primary">
                 {Math.round(singles?.rating ?? 1200)}
               </p>
               <TierBadge tier={getTier(singles?.rating ?? 1200)} />
             </>
           )}
         </div>
-        <div className="surface-card space-y-1.5 p-4 text-center">
-          <p className="text-sm text-muted-foreground">복식 ELO</p>
+        <div className="surface-card space-y-1 px-3 py-2.5 text-center">
+          <p className="text-[11px] leading-tight text-muted-foreground">복식 ELO</p>
           {isPlacement(doublesTotal) ? (
-            <p className="font-display text-2xl font-bold text-muted-foreground">배치 중</p>
+            <p className="stat-num text-xl leading-none font-bold text-muted-foreground">배치 중</p>
           ) : (
             <>
-              <p className="font-display text-4xl font-bold text-primary">
+              <p className="stat-num text-3xl leading-none font-bold text-primary">
                 {Math.round(doubles?.rating ?? 1200)}
               </p>
               <TierBadge tier={getTier(doubles?.rating ?? 1200)} />
@@ -91,9 +93,9 @@ export function ProfileStats({
         </div>
       </div>
 
-      <div className="surface-card p-4">
-        <p className="mb-2 text-sm text-muted-foreground">총 전적</p>
-        <div className="flex gap-6 text-center">
+      <div className="surface-card px-3 py-2.5">
+        <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">총 전적</p>
+        <div className="flex gap-5 text-center">
           <Stat label="경기" value={totalGames} />
           <Stat label="승" value={totalWins} />
           <Stat label="패" value={totalLosses} />
@@ -102,13 +104,13 @@ export function ProfileStats({
       </div>
 
       <div>
-        <div className="mb-4 flex gap-2">
+        <div className="mb-2 flex gap-1.5">
           <TabButton tab="all" current={tab} onSelect={handleTabChange} label="전체" />
           <TabButton tab="singles" current={tab} onSelect={handleTabChange} label="단식" />
           <TabButton tab="doubles" current={tab} onSelect={handleTabChange} label="복식" />
         </div>
 
-        <div className="mb-4 space-y-3">
+        <div className="mb-2 space-y-1.5">
           {(tab === "all" || tab === "singles") && (
             <BreakdownRow
               label="단식"
@@ -159,8 +161,8 @@ const MatchHistoryCard = memo(function MatchHistoryCard({
   if (!teamAP1 || !teamBP1) return null;
   const eloChangeByPlayer = Object.fromEntries(m.eloHistory.map((h) => [h.userId, h.delta]));
   return (
-    <li className="surface-card px-5 py-4 text-sm">
-      <p className="mb-2 text-muted-foreground">
+    <li className="surface-card px-3 py-2.5 text-sm">
+      <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">
         {m.type === "SINGLES" ? "단식" : "복식"} · {m.matchDay.date.toISOString().slice(0, 10)}
       </p>
       <MatchupRow
@@ -182,8 +184,8 @@ const MatchHistoryCard = memo(function MatchHistoryCard({
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <p className="text-xl font-bold">{value}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="stat-num text-lg leading-none font-bold">{value}</p>
+      <p className="text-[11px] leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -200,10 +202,10 @@ function BreakdownRow({
   draws: number;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-2xl bg-muted px-4 py-2.5 text-sm">
-      <span className="font-medium">{label}</span>
+    <div className="flex items-center justify-between gap-2 rounded-2xl bg-muted px-3 py-1.5 text-xs leading-tight">
+      <span className="shrink-0 font-medium">{label}</span>
       <span>
-        {wins}승 {losses}패 {draws}무 (총 {wins + losses + draws}경기)
+        <span className="whitespace-nowrap">{wins}승 {losses}패 {draws}무 (총 {wins + losses + draws}경기)</span>
       </span>
     </div>
   );
@@ -225,7 +227,7 @@ function TabButton({
     <button
       type="button"
       onClick={() => onSelect(tab)}
-      className={`tab-pill btn-press touch-target rounded-full px-4 py-2 text-sm font-medium ${
+      className={`${BTN_PILL} ${
         isActive ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
       }`}
     >

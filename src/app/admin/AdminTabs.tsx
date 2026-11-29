@@ -1,3 +1,4 @@
+import { BTN_PILL } from "@/lib/ui";
 import Link from "next/link";
 
 export type AdminTab = "register" | "score" | "signups" | "users";
@@ -21,7 +22,7 @@ export function AdminTabs({ active }: { active: AdminTab }) {
           href={key === "score" ? "/admin" : `/admin?tab=${key}`}
           prefetch
           aria-current={active === key ? "page" : undefined}
-          className={`tab-pill btn-press touch-target shrink-0 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap ${
+          className={`${BTN_PILL} shrink-0 ${
             active === key ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
           }`}
         >

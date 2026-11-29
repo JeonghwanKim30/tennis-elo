@@ -1,3 +1,4 @@
+import { PAGE_MAIN_WIDE } from "@/lib/ui";
 import { prisma } from "@/lib/prisma";
 import { avatarSrc } from "@/lib/avatar";
 import { LeaderboardClient } from "./LeaderboardClient";
@@ -36,7 +37,7 @@ export default async function LeaderboardPage() {
   });
 
   return (
-    <main className="mx-auto max-w-3xl space-y-3 px-4 py-5">
+    <main className={PAGE_MAIN_WIDE}>
       <LeaderboardClient singlesRows={singlesRows.map(toRow)} doublesRows={doublesRows.map(toRow)} />
     </main>
   );

@@ -70,7 +70,7 @@ export function DayParticipantsPreview({ participants }: { participants: DayPart
           </div>
         )}
       </div>
-      <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{namesSummary}</span>
+      <span className="min-w-0 flex-1 truncate text-[11px] leading-tight text-muted-foreground">{namesSummary}</span>
 
       {showPopup && (
         <div className="surface-card absolute left-0 top-full z-20 mt-2 w-56 p-3 shadow-xl">
