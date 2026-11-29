@@ -1,6 +1,6 @@
 "use client";
 
-import { BTN_PILL } from "@/lib/ui";
+import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON } from "@/lib/ui";
 
 import { memo, useCallback, useMemo, useState } from "react";
 import { RESULT_LABEL } from "@/lib/matchDisplay";
@@ -228,7 +228,7 @@ function TabButton({
       type="button"
       onClick={() => onSelect(tab)}
       className={`${BTN_PILL} ${
-        isActive ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
+        isActive ? BTN_PILL_ON : BTN_PILL_OFF
       }`}
     >
       {label}

@@ -1,4 +1,4 @@
-import { BTN_PILL, PAGE_MAIN_NARROW } from "@/lib/ui";
+import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON, PAGE_MAIN_NARROW } from "@/lib/ui";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { avatarSrc } from "@/lib/avatar";
@@ -119,7 +119,7 @@ export default async function MatchesPage({
                 scroll={false}
                 aria-current={scope === key ? "page" : undefined}
                 className={`${BTN_PILL} ${
-                  scope === key ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
+                  scope === key ? BTN_PILL_ON : BTN_PILL_OFF
                 }`}
               >
                 {label}

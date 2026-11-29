@@ -1,6 +1,6 @@
 "use client";
 
-import { BTN_PILL } from "@/lib/ui";
+import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON } from "@/lib/ui";
 
 import { useState } from "react";
 import { RegisterMatchDayForm } from "./RegisterMatchDayForm";
@@ -63,8 +63,8 @@ function TypeButton({
         isActive
           ? type === "SPECIAL"
             ? "bg-amber-300 text-amber-900 shadow-sm shadow-amber-300/40"
-            : "bg-primary text-white shadow-sm shadow-primary/30"
-          : "bg-muted text-foreground/70"
+            : BTN_PILL_ON
+          : BTN_PILL_OFF
       }`}
     >
       {label}

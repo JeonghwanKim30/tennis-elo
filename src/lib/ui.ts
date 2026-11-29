@@ -51,8 +51,24 @@ export const UI_STAT = "stat-num font-semibold whitespace-nowrap";
 /** 탭/필터처럼 한 줄에 여러 개 늘어서는 보조 컨트롤. */
 export const BTN_PILL =
   "tab-pill btn-press touch-target-sm rounded-full px-2.5 py-1 text-xs leading-tight font-medium whitespace-nowrap";
-export const BTN_PILL_ON = "bg-primary text-white shadow-sm shadow-primary/30";
-export const BTN_PILL_OFF = "bg-muted text-foreground/70";
+// 활성 알약에 그림자를 깔지 않는다 — 탭이 한 줄에 여러 개 늘어서는 자리라
+// 그림자가 겹치면 버튼 하나하나가 튀어나와 보여 투박해진다(메인 내비게이션과
+// 같은 결로 평평하게 둔다).
+export const BTN_PILL_ON = "bg-primary text-white";
+export const BTN_PILL_OFF = "bg-muted text-foreground/70 hover:bg-muted/70";
+
+/**
+ * 메인 내비게이션 탭(경기 목록/리더보드/상대전적/내 프로필/관리자).
+ *
+ * 화면 안의 필터 알약(BTN_PILL)과 달리 비활성 탭에 배경을 깔지 않는다 —
+ * 모든 탭이 회색 박스로 채워져 있으면 헤더가 버튼 더미처럼 보이고, 정작
+ * 어디에 있는지가 눈에 안 들어온다. 활성 탭만 은은한 민트 틴트로 띄우고
+ * 나머지는 차분한 회색 텍스트로 둔다(그림자 없음).
+ */
+export const NAV_TAB =
+  "tab-pill btn-press touch-target-sm shrink-0 rounded-full px-3 py-1.5 text-xs leading-tight font-medium whitespace-nowrap transition-colors";
+export const NAV_TAB_ON = "bg-primary/12 font-semibold text-primary";
+export const NAV_TAB_OFF = "text-muted-foreground hover:bg-muted/70 hover:text-foreground";
 
 /** 폼 제출 등 주요 액션 — 터치 영역을 넉넉히 유지한다. */
 export const BTN_PRIMARY =

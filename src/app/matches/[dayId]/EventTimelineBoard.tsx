@@ -1,6 +1,6 @@
 "use client";
 
-import { BTN_PILL } from "@/lib/ui";
+import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON } from "@/lib/ui";
 
 import { useMemo, useState, useTransition } from "react";
 import { MatchupRow } from "@/components/MatchupRow";
@@ -526,7 +526,7 @@ function TypePill({
       type="button"
       onClick={() => onSelect(value)}
       className={`${BTN_PILL} flex-1 ${
-        isActive ? "bg-primary text-white shadow-sm shadow-primary/30" : "bg-muted text-foreground/70"
+        isActive ? BTN_PILL_ON : BTN_PILL_OFF
       }`}
     >
       {label}

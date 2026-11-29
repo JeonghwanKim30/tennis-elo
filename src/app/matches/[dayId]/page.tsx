@@ -1,4 +1,4 @@
-import { BTN_PILL, PAGE_MAIN_WIDE } from "@/lib/ui";
+import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON, PAGE_MAIN_WIDE } from "@/lib/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -205,7 +205,7 @@ export default async function MatchDayPage({
               scroll={false}
               aria-current={rsvpFilter === key ? "page" : undefined}
               className={`${BTN_PILL} ${
-                rsvpFilter === key ? "bg-primary text-white" : "bg-muted text-foreground/70"
+                rsvpFilter === key ? BTN_PILL_ON : BTN_PILL_OFF
               }`}
             >
               {key === "ALL" ? "전체" : RSVP_LABEL[key]} {rsvpCounts[key]}
