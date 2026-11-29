@@ -36,7 +36,7 @@ export default async function LeaderboardPage() {
   });
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+    <main className="mx-auto max-w-3xl space-y-3 px-4 py-5">
       <LeaderboardClient singlesRows={singlesRows.map(toRow)} doublesRows={doublesRows.map(toRow)} />
     </main>
   );
