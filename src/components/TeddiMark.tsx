@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/brand";
 // 브랜드 마크 — 귀여운 얼굴이 있는 테니스공 마스코트. 홈 화면 추가 아이콘
 // (apple-touch-icon/favicon, scripts/generate-brand-icons.mjs)과 정확히 같은
 // 디자인을 앱 안의 모든 로고/아이콘 자리(헤더, 랜딩, 로그인 카드 등)에서
@@ -27,7 +28,7 @@ export function TeddiMark({ className }: { className?: string }) {
   );
 }
 
-// 아이콘 + "TEDDI.B" 워드마크 조합. 헤더/로그인 화면 등 실제 UI에서는
+// 아이콘 + 서비스 이름(APP_NAME) 워드마크 조합. 헤더/로그인 화면 등 실제 UI에서는
 // 이 컴포넌트를 쓴다(파비콘 등 정적 이미지가 필요한 곳은 TeddiMark만 래스터화).
 export function TeddiWordmark({
   size = "md",
@@ -44,9 +45,8 @@ export function TeddiWordmark({
   return (
     <span className={`inline-flex ${flexDir} items-center gap-2 ${className}`}>
       <TeddiMark className={markSize} />
-      <span className={`stat-num ${textSize} font-bold tracking-wide text-primary`}>
-        TEDDI.B
-      </span>
+      {/* stat-num(Barlow Condensed)은 한글 글리프가 없어 워드마크에는 본문 폰트를 쓴다. */}
+      <span className={`${textSize} font-bold tracking-tight text-primary`}>{APP_NAME}</span>
     </span>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { APP_NAME } from "@/lib/brand";
+
 import { useState } from "react";
 import { getAllTierRanges, type TierKey } from "@/lib/tier";
 import { InfoIcon } from "@/components/icons";
@@ -25,7 +27,7 @@ export function TierInfoModal({ currentTierKey }: { currentTierKey: TierKey }) {
         <ModalOverlay onClose={() => setOpen(false)} labelledBy="tier-info-title">
           <ModalHeader
             id="tier-info-title"
-            title="TEDDI.B ELO 티어 시스템 안내"
+            title={`${APP_NAME} ELO 티어 시스템 안내`}
             titleClassName="text-base font-semibold"
             onClose={() => setOpen(false)}
           />

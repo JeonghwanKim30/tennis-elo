@@ -1,5 +1,7 @@
 "use client";
 
+import { APP_FILE_PREFIX } from "@/lib/brand";
+
 import { BTN_PILL, BTN_PILL_OFF, BTN_PILL_ON } from "@/lib/ui";
 
 import { useRef, useState, useTransition } from "react";
@@ -93,7 +95,7 @@ export function RecapModalContent({ onClose }: { onClose: () => void }) {
       const blob = await Promise.race([capture, timeout]);
       if (!blob) throw new Error("이미지를 생성하지 못했습니다.");
       const url = URL.createObjectURL(blob);
-      const filename = `teddib-recap_${data.periodLabel.replace(/\s/g, "").replace(/~/g, "-")}.png`;
+      const filename = `${APP_FILE_PREFIX}-리캡_${data.periodLabel.replace(/\s/g, "").replace(/~/g, "-")}.png`;
       if (isIOS()) {
         // iOS Safari는 <a download>를 무시하는 경우가 많아, 새 탭에서 열어
         // "길게 눌러 사진에 저장"으로 저장할 수 있게 한다.

@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/brand";
 import { forwardRef } from "react";
 import { TeddiMark } from "@/components/TeddiMark";
 import type { RecapCardData } from "./actions";
@@ -42,7 +43,7 @@ export const RecapCard = forwardRef<HTMLDivElement, { data: RecapCardData }>(fun
         <div className="flex items-center justify-between gap-2">
           <div className="flex shrink-0 items-center gap-1.5">
             <TeddiMark className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap text-xs font-bold tracking-wide text-[#2fbf71]">TEDDI.B</span>
+            <span className="whitespace-nowrap text-xs font-bold tracking-tight text-[#2fbf71]">{APP_NAME}</span>
           </div>
           <span className="min-w-0 truncate rounded-full bg-white/70 px-2 py-0.5 text-[10px] leading-tight font-medium break-keep text-[#5f7b70]">
             {data.periodLabel}

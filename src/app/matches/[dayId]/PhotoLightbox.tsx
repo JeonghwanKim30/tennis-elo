@@ -1,5 +1,7 @@
 "use client";
 
+import { APP_FILE_PREFIX } from "@/lib/brand";
+
 import { useEffect, useRef } from "react";
 import { CloseIcon, TrashIcon } from "@/components/icons";
 import { useImageZoomPan } from "@/hooks/useImageZoomPan";
@@ -97,7 +99,7 @@ export function PhotoLightbox({
         <div className="flex items-center gap-2">
           <a
             href={photo.src}
-            download={`teddi-b-${dateLabel}-${index + 1}.jpg`}
+            download={`${APP_FILE_PREFIX}-${dateLabel}-${index + 1}.jpg`}
             onClick={(e) => e.stopPropagation()}
             className="btn-press touch-target flex h-9 items-center gap-1 rounded-full bg-white/15 px-3 text-xs font-medium text-white"
           >

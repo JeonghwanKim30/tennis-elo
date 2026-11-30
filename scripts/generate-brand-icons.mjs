@@ -2,21 +2,21 @@ import sharp from "sharp";
 import { writeFile } from "node:fs/promises";
 
 // 브랜드 마크(TeddiMark, src/components/TeddiMark.tsx)와 같은 모양의 테니스공에
-// 귀여운 눈/미소를 더한 마스코트 + "TEDDI.B" 워드마크를 짙은 그린 배경 위에
-// 그린 뒤, 홈 화면/파비콘용 여러 크기로 래스터화한다. 배경을 불투명하게 채우는
-// 이유는 mascotSvg() 안 주석 참고. 텍스트는 시스템 기본 sans-serif로 그려서
-// (웹폰트 의존 없이) 어떤 환경에서 생성하더라도 항상 렌더링되게 한다.
+// 귀여운 눈/미소를 더한 마스코트를 짙은 그린 배경 위에 그린 뒤, 홈 화면/파비콘용
+// 여러 크기로 래스터화한다. 배경을 불투명하게 채우는 이유는 mascotSvg() 안 주석 참고.
+//
+// 아이콘에는 글자를 넣지 않는다 — 서비스명이 한글("테디베어")로 바뀌었는데, 이
+// 스크립트는 웹폰트 의존을 피하려고 시스템 기본 sans-serif(Arial 등)로 그리므로
+// 한글이 두부(□□□)로 깨진다. 작은 크기에서는 어차피 글자가 안 읽히기도 해서
+// 마스코트만 남긴다.
 const PRIMARY = "#2fbf71";
 const DARK = "#1f3b30";
 
 // 100x100 디자인 그리드에서 좌표를 잡고, 실제 출력은 원하는 픽셀 크기로 벡터
-// 그대로 래스터화한다(비율 계산 실수를 줄이기 위해 그리드를 고정). 마스코트만
-// 있는 버전(파비콘처럼 아주 작게 쓰이는 곳 — 글자는 그 크기에서 읽히지 않으므로
-// 생략)과, 공 + 심 라인 + 눈/미소 + "TEDDI.B" 글자가 함께 있는 버전 두 가지를
-// 만든다.
-function mascotSvg({ size, withText }) {
-  const ballCenter = withText ? { x: 50, y: 38 } : { x: 50, y: 50 };
-  const ballRadius = withText ? 26 : 42;
+// 그대로 래스터화한다(비율 계산 실수를 줄이기 위해 그리드를 고정).
+function mascotSvg({ size }) {
+  const ballCenter = { x: 50, y: 50 };
+  const ballRadius = 42;
   // 캔버스를 투명하게 두면 iOS/Android가 홈 화면 아이콘의 빈 곳을 자체적으로
   // 흰색으로 채워버려("흰 테두리") 브랜드와 무관한 흰 사각형이 도로 나타난다.
   // 그래서 배경을 짙은 그린(DARK)으로 완전히 불투명하게 채워 OS의 흰색
@@ -27,19 +27,6 @@ function mascotSvg({ size, withText }) {
   const scale = ballRadius / 30;
   const tx = ballCenter.x - 32 * scale;
   const ty = ballCenter.y - 32 * scale;
-
-  const text = withText
-    ? `<text
-        x="50"
-        y="82"
-        text-anchor="middle"
-        font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif"
-        font-weight="800"
-        font-size="15"
-        letter-spacing="0.3"
-        fill="${PRIMARY}"
-      >TEDDI.B</text>`
-    : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">
     ${bg}
@@ -57,7 +44,7 @@ function mascotSvg({ size, withText }) {
       <circle cx="41" cy="30" r="2.6" fill="${DARK}" />
       <path d="M24 38q8 7 16 0" fill="none" stroke="${DARK}" stroke-width="2.6" stroke-linecap="round" />
     </g>
-    ${text}
+
   </svg>`;
 }
 
@@ -99,24 +86,24 @@ async function buildIco(pngBuffers, outPath) {
 
 // 1) Next.js 파일 컨벤션 아이콘 — src/app/icon.png, src/app/apple-icon.png
 //    (별도 코드 없이 Next가 자동으로 <link rel="icon"/apple-touch-icon">을 만들어준다)
-await renderPng(mascotSvg({ size: 512, withText: true }), "src/app/icon.png");
-await renderPng(mascotSvg({ size: 180, withText: true }), "src/app/apple-icon.png");
+await renderPng(mascotSvg({ size: 512 }), "src/app/icon.png");
+await renderPng(mascotSvg({ size: 180 }), "src/app/apple-icon.png");
 
 // 2) public/apple-touch-icon.png — Safari가 <link> 태그 없이도 사이트 루트에서
 //    직접 찾는 관례 경로라 별도로 하나 더 둔다(내용은 apple-icon.png와 동일).
-await renderPng(mascotSvg({ size: 180, withText: true }), "public/apple-touch-icon.png");
+await renderPng(mascotSvg({ size: 180 }), "public/apple-touch-icon.png");
 
 // 3) 안드로이드 홈 화면(manifest.json)용 아이콘 — 같은 디자인으로 재생성.
-await renderPng(mascotSvg({ size: 192, withText: true }), "public/brand/teddi-icon-192.png");
-await renderPng(mascotSvg({ size: 512, withText: true }), "public/brand/teddi-icon-512.png");
-await renderPng(mascotSvg({ size: 460, withText: true }), "public/brand/teddi-logo.png");
+await renderPng(mascotSvg({ size: 192 }), "public/brand/teddi-icon-192.png");
+await renderPng(mascotSvg({ size: 512 }), "public/brand/teddi-icon-512.png");
+await renderPng(mascotSvg({ size: 460 }), "public/brand/teddi-logo.png");
 
 // 4) favicon.ico — 16/32/48px는 텍스트가 읽히지 않으므로 마스코트만 담는다.
 const icoSizes = [16, 32, 48];
 const icoBuffers = await Promise.all(
   icoSizes.map(async (size) => ({
     size,
-    buf: await sharp(Buffer.from(mascotSvg({ size, withText: false }))).png().toBuffer(),
+    buf: await sharp(Buffer.from(mascotSvg({ size }))).png().toBuffer(),
   }))
 );
 await buildIco(icoBuffers, "src/app/favicon.ico");
