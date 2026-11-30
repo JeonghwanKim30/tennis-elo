@@ -134,7 +134,7 @@ export const RecapCard = forwardRef<HTMLDivElement, { data: RecapCardData }>(fun
         </div>
 
         <p className="text-center text-[9px] leading-tight whitespace-nowrap text-gray-400">
-          Tennis DDI.
+          {APP_NAME}
         </p>
       </div>
     </div>

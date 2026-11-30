@@ -39,12 +39,14 @@ export function MatchupRow({
   /** "(3:2)" 등 스코어 한 줄. */
   scoreLabel?: string;
 }) {
-  // A팀(왼쪽) - VS/스코어(중앙) - B팀(오른쪽) 가로 대칭 구조를 화면 크기와
-  // 무관하게 항상 유지한다. 가운데 칸을 grid의 1fr로 못박아 두면, 결과
-  // 텍스트가 아무리 길어도 그 칸 폭을 넘어서 양옆 ELO 배지를 카드 밖으로
-  // 밀어내는 일이 없다(좌우 칸은 auto라 내용 폭만큼만 차지).
+  // [A팀] : [B팀] 가로 대칭 구조. 양 팀 칸을 1fr로 똑같이 나누고 가운데만
+  // 내용 폭을 차지하게 둬서, 한쪽 이름이 길어도 반대쪽 칸을 잠식하지 않는다.
+  //
+  // 점수 스테퍼(sideControl)는 팀 칸이 아니라 가운데 영역에 둔다 — 팀 칸은
+  // 1fr로 폭이 고정돼 있어서, 거기에 스테퍼까지 넣으면 아바타/이름이 칸 밖으로
+  // 밀려난다. 가운데에 두면 [스테퍼A] : [스테퍼B]로 스코어판처럼도 읽힌다.
   return (
-    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
       <TeamBadges
         type={type}
         side="A"
@@ -53,12 +55,19 @@ export function MatchupRow({
         eloChangeByPlayer={eloChangeByPlayer}
         player1Tier={teamA1Tier}
         player2Tier={teamA2Tier}
-        sideControl={teamASideControl}
       />
-      <div className="flex min-w-0 flex-col items-center gap-0.5 px-1 text-center">
-        {resultLabel && <span className="truncate text-sm font-semibold">{resultLabel}</span>}
-        <span className="text-xs font-semibold text-muted-foreground">VS</span>
-        {scoreLabel && <span className="truncate text-xs text-muted-foreground">{scoreLabel}</span>}
+      <div className="flex shrink-0 items-center justify-center gap-1">
+        {teamASideControl}
+        <div className="flex shrink-0 flex-col items-center gap-0.5 px-0.5 text-center">
+          {resultLabel && (
+            <span className="text-[11px] leading-tight font-semibold whitespace-nowrap">{resultLabel}</span>
+          )}
+          <span className="text-sm leading-none font-bold text-muted-foreground">:</span>
+          {scoreLabel && (
+            <span className="text-[11px] leading-tight whitespace-nowrap text-muted-foreground">{scoreLabel}</span>
+          )}
+        </div>
+        {teamBSideControl}
       </div>
       <TeamBadges
         type={type}
@@ -68,7 +77,6 @@ export function MatchupRow({
         eloChangeByPlayer={eloChangeByPlayer}
         player1Tier={teamB1Tier}
         player2Tier={teamB2Tier}
-        sideControl={teamBSideControl}
       />
     </div>
   );
