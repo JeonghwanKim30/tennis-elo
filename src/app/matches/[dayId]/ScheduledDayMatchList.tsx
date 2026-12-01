@@ -39,7 +39,7 @@ export function ScheduledDayMatchList({ items }: { items: ScheduledDayMatchItem[
 
   return (
     <>
-      <ul className="space-y-3">
+      <ul className="space-y-2">
         {visibleItems.map((m) => (
           <ScheduledDayMatchRow key={m.id} item={m} />
         ))}
@@ -77,8 +77,8 @@ const ScheduledDayMatchRow = memo(function ScheduledDayMatchRow({ item: m }: { i
     );
   }
   return (
-    <li className="surface-card px-3 py-2.5">
-      <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">{m.typeLabel} · 점수 입력 대기 중</p>
+    <li className="surface-card px-3 py-2">
+      <p className="mb-1 text-[11px] leading-tight text-muted-foreground">{m.typeLabel} · 점수 입력 대기 중</p>
       <MatchupRow
         type={m.type}
         teamA1={m.teamA1}

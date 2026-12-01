@@ -31,7 +31,7 @@ export function CompletedMatchList({ items }: { items: CompletedMatchItem[] }) {
 
   return (
     <>
-      <ul className="space-y-3">
+      <ul className="space-y-2">
         {visibleItems.map((m) => (
           <CompletedMatchRow key={m.id} item={m} />
         ))}
@@ -46,7 +46,7 @@ export function CompletedMatchList({ items }: { items: CompletedMatchItem[] }) {
 // 더보기 클릭 사이에 유지된다).
 const CompletedMatchRow = memo(function CompletedMatchRow({ item: m }: { item: CompletedMatchItem }) {
   return (
-    <li className="surface-card space-y-2 px-3 py-2.5">
+    <li className="surface-card space-y-1 px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] leading-tight text-muted-foreground">{m.dateTypeLabel}</p>
         <SquareDeleteButton action={m.deleteAction} label="경기 삭제" />

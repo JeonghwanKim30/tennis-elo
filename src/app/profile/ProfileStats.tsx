@@ -95,7 +95,7 @@ export function ProfileStats({
       </div>
 
       <div className="surface-card px-3 py-2.5">
-        <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">총 전적</p>
+        <p className="mb-1 text-[11px] leading-tight text-muted-foreground">총 전적</p>
         <div className="flex gap-5 text-center">
           <Stat label="경기" value={totalGames} />
           <Stat label="승" value={totalWins} />
@@ -130,7 +130,7 @@ export function ProfileStats({
           )}
         </div>
 
-        <ul className="min-h-[160px] space-y-3">
+        <ul className="min-h-[160px] space-y-2">
           {filteredMatches.length === 0 && (
             <p className="text-sm text-muted-foreground">경기 기록이 없습니다.</p>
           )}
@@ -162,8 +162,8 @@ const MatchHistoryCard = memo(function MatchHistoryCard({
   if (!teamAP1 || !teamBP1) return null;
   const eloChangeByPlayer = Object.fromEntries(m.eloHistory.map((h) => [h.userId, h.delta]));
   return (
-    <li className="surface-card px-3 py-2.5 text-sm">
-      <p className="mb-1.5 text-[11px] leading-tight text-muted-foreground">
+    <li className="surface-card px-3 py-2 text-sm">
+      <p className="mb-1 text-[11px] leading-tight text-muted-foreground">
         {m.type === "SINGLES" ? "단식" : "복식"} · {m.matchDay.date.toISOString().slice(0, 10)}
       </p>
       <MatchupRow

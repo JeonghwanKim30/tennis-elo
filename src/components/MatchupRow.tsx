@@ -44,7 +44,7 @@ export function MatchupRow({
   //
   // 점수 스테퍼(sideControl)는 팀 칸이 아니라 가운데 영역에 둔다 — 팀 칸은
   // 1fr로 폭이 고정돼 있어서, 거기에 스테퍼까지 넣으면 아바타/이름이 칸 밖으로
-  // 밀려난다. 가운데에 두면 [스테퍼A] : [스테퍼B]로 스코어판처럼도 읽힌다.
+  // 밀려난다. 가운데에 두면 스코어판처럼도 읽힌다.
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
       <TeamBadges
@@ -58,15 +58,23 @@ export function MatchupRow({
       />
       <div className="flex shrink-0 items-center justify-center gap-1">
         {teamASideControl}
-        <div className="flex shrink-0 flex-col items-center gap-0.5 px-0.5 text-center">
-          {resultLabel && (
-            <span className="text-[11px] leading-tight font-semibold whitespace-nowrap">{resultLabel}</span>
-          )}
+        {/* 점수 스테퍼 두 개 사이에만 콜론을 둔다 — 입력칸 두 개가 맞붙어 있으면
+            스코어판으로 안 읽힌다. 완료된 경기는 스코어가 "(6:0)"처럼 이미
+            콜론을 품고 있어서, 여기에 또 넣으면 한 칸에 콜론이 두 번 보이고
+            그만큼 카드도 높아졌다. */}
+        {teamASideControl && teamBSideControl && (
           <span className="text-sm leading-none font-bold text-muted-foreground">:</span>
-          {scoreLabel && (
-            <span className="text-[11px] leading-tight whitespace-nowrap text-muted-foreground">{scoreLabel}</span>
-          )}
-        </div>
+        )}
+        {(resultLabel || scoreLabel) && (
+          <div className="flex shrink-0 flex-col items-center px-0.5 text-center">
+            {resultLabel && (
+              <span className="text-[11px] leading-tight font-semibold whitespace-nowrap">{resultLabel}</span>
+            )}
+            {scoreLabel && (
+              <span className="text-[11px] leading-tight whitespace-nowrap text-muted-foreground">{scoreLabel}</span>
+            )}
+          </div>
+        )}
         {teamBSideControl}
       </div>
       <TeamBadges

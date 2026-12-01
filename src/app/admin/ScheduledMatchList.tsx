@@ -29,7 +29,7 @@ export function ScheduledMatchList({ items }: { items: ScheduledMatchItem[] }) {
 
   return (
     <>
-      <ul className="space-y-3">
+      <ul className="space-y-2">
         {visibleItems.map((m) => (
           <ScheduledMatchRow key={m.id} item={m} />
         ))}
