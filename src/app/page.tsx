@@ -9,8 +9,12 @@ export default function Home() {
     <main className="mx-auto flex max-w-2xl flex-col items-center gap-4 px-4 py-16 text-center">
       <TennisBearHero className="h-56 w-56 sm:h-64 sm:w-64" />
       <TeddiWordmark size="md" />
+      {/* 두 줄로 보여야 하는 문구라 <br />로 줄을 고정한다 — 화면 폭에 따라
+          끊기는 위치가 달라지면 "테니스 좋아 만세"가 윗줄에 붙어버린다. */}
       <p className="text-muted-foreground">
-        동호회 경기 전적을 기록하고, 단식·복식 ELO 레이팅을 자동으로 계산합니다.
+        테디베어 동호회 공식 앱!
+        <br />
+        테니스 좋아 만세
       </p>
     </main>
   );
