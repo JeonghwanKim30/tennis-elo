@@ -11,17 +11,25 @@ import { writeFile } from "node:fs/promises";
 // 마스코트만 남긴다.
 const PRIMARY = "#2fbf71";
 const DARK = "#1f3b30";
+// 앱 배경색(globals.css의 --background)이자 manifest.json의 background_color와
+// 같은 값. 아이콘 배경을 이 색으로 채워야 PWA 스플래시에서 아이콘이 배경과
+// 한 몸으로 이어진다(아래 bg 주석 참고).
+const BACKGROUND = "#f5fbf7";
 
 // 100x100 디자인 그리드에서 좌표를 잡고, 실제 출력은 원하는 픽셀 크기로 벡터
 // 그대로 래스터화한다(비율 계산 실수를 줄이기 위해 그리드를 고정).
 function mascotSvg({ size }) {
   const ballCenter = { x: 50, y: 50 };
-  const ballRadius = 42;
-  // 캔버스를 투명하게 두면 iOS/Android가 홈 화면 아이콘의 빈 곳을 자체적으로
-  // 흰색으로 채워버려("흰 테두리") 브랜드와 무관한 흰 사각형이 도로 나타난다.
-  // 그래서 배경을 짙은 그린(DARK)으로 완전히 불투명하게 채워 OS의 흰색
-  // 폴백이 끼어들 여지 자체를 없앤다.
-  const bg = `<rect x="0" y="0" width="100" height="100" fill="${DARK}" />`;
+  // 마스커블 아이콘 안전 영역(가운데 80%) 안에 들어오도록 공 지름을 76%로 잡는다 —
+  // 안드로이드가 아이콘을 원/둥근네모로 잘라도 공이 잘리지 않는다.
+  const ballRadius = 38;
+  // 배경은 "투명"도 "짙은 그린"도 아닌 앱 배경색으로 채운다.
+  // - 투명하게 두면 iOS/Android가 홈 화면 아이콘의 빈 곳을 흰색으로 채워버려
+  //   ("흰 테두리") 브랜드와 무관한 흰 사각형이 생긴다.
+  // - 짙은 그린으로 채우면 PWA 스플래시(배경 = manifest의 background_color
+  //   #f5fbf7)에서 아이콘만 짙은 사각형으로 떠 경계가 보인다.
+  // 앱 배경색과 같은 값으로 꽉 채우면 두 문제가 동시에 사라진다.
+  const bg = `<rect x="0" y="0" width="100" height="100" fill="${BACKGROUND}" />`;
   // 원본 마크(TeddiMark)는 64x64 그리드에서 반지름 30짜리 원으로 그려져 있다 —
   // 그 비율을 유지한 채 원하는 반지름에 맞춰 통째로 확대/이동한다.
   const scale = ballRadius / 30;
