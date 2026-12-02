@@ -65,13 +65,20 @@ export function MatchupRow({
         {teamASideControl && teamBSideControl && (
           <span className="text-sm leading-none font-bold text-muted-foreground">:</span>
         )}
+        {/* 카드에서 제일 먼저 읽혀야 하는 건 "누가 이겼고 몇 대 몇이냐"다.
+            11px 두 줄은 양옆 이름/ELO 배지보다도 작아서 중앙이 묻혀 보였으므로
+            승패는 text-sm/bold, 스코어는 text-xs/semibold로 올린다. 스코어는
+            자리수가 바뀌어도 폭이 흔들리지 않게 tabular-nums를 쓰고, 색은
+            muted(흐림)에서 foreground/70으로 올려 대비를 확보한다. */}
         {(resultLabel || scoreLabel) && (
-          <div className="flex shrink-0 flex-col items-center px-0.5 text-center">
+          <div className="flex shrink-0 flex-col items-center px-1 text-center">
             {resultLabel && (
-              <span className="text-[11px] leading-tight font-semibold whitespace-nowrap">{resultLabel}</span>
+              <span className="text-sm leading-tight font-bold whitespace-nowrap">{resultLabel}</span>
             )}
             {scoreLabel && (
-              <span className="text-[11px] leading-tight whitespace-nowrap text-muted-foreground">{scoreLabel}</span>
+              <span className="text-xs leading-tight font-semibold tabular-nums whitespace-nowrap text-foreground/70">
+                {scoreLabel}
+              </span>
             )}
           </div>
         )}
