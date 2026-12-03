@@ -38,11 +38,17 @@ export function ProfileStats({
   doubles,
   matches,
   playerById,
+  summarySlot,
+  trendSlot,
 }: {
   singles?: RatingLike;
   doubles?: RatingLike;
   matches: MatchWithDay[];
   playerById: Map<string, TeamPlayer>;
+  /** 내 프로필에서만 넘기는 "현재 폼" 요약 — ELO 카드 바로 아래에 들어간다. */
+  summarySlot?: React.ReactNode;
+  /** 내 프로필에서만 넘기는 단식/복식 ELO 추이 그래프. */
+  trendSlot?: React.ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("all");
   const handleTabChange = useCallback((t: Tab) => setTab(t), []);
@@ -93,6 +99,9 @@ export function ProfileStats({
           )}
         </div>
       </div>
+
+      {summarySlot}
+      {trendSlot}
 
       <div className="surface-card px-3 py-2.5">
         <p className="mb-1 text-[11px] leading-tight text-muted-foreground">총 전적</p>
