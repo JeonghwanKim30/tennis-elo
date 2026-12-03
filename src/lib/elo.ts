@@ -243,6 +243,11 @@ export function calculateSinglesElo(
 export interface PlayerEloInput {
   rating: number;
   gamesPlayed: number;
+  /**
+   * 이 선수의 단식 레이팅 — 단식 전적이 "1경기 이상" 있을 때만 넘긴다.
+   * 넘기지 않으면 본인 복식 레이팅으로 폴백한다(effectiveDoublesRating 주석 참고).
+   */
+  singlesRating?: number;
 }
 
 /**
@@ -283,50 +288,114 @@ export function doublesTeamRating(rating1: number, rating2: number): number {
 const DOUBLES_GAP_REFERENCE = 400;
 
 /**
- * 복식 팀 델타(BaseDelta — 팀 평균 레이팅 기준으로 산출된 값)를 팀원 개인
- * 레이팅 편차에 따라 차등 배분한다(Weighted Individual Delta).
+ * 복식 기대승률을 낼 때 단식 레이팅을 섞는 비중.
  *
- *   Diff_i      = Rating_i - Team_Avg
- *   Weight_i    = 1.0 - alpha * Diff_i / 400   (승리/이득 시 — 하위 랭커일수록 Weight 커짐)
- *   Weight_i    = 1.0 + alpha * Diff_i / 400   (패배/손실 시 — 상위 랭커일수록 Weight 커짐)
- *   FinalDelta_i = round(BaseDelta * 2 * Weight_i / Weight_Sum)
+ * 실측(동호회 9명)에서 단식-복식 상관계수는 r = 0.146으로 사실상 무상관이었고,
+ * 단식 표본도 1~10경기(중앙값 3)로 얇다. 그래서 단식을 "참고 신호" 수준인
+ * 10%만 섞는다 — 기대승률 변화는 최대 3~4%p, 팀 델타 변화는 ±1점 수준이다.
+ */
+const SINGLES_INFLUENCE_WEIGHT = 0.1;
+
+/**
+ * 패배 시 감점 비중을 단식 격차로 옮길 수 있는 최대 폭(±8%p)과,
+ * 그 최대치에 도달하는 단식 격차(150점).
  *
- * - 팀이 점수를 얻는 상황(teamDelta > 0)이면 팀 평균보다 레이팅이 낮은
- *   하위 랭커가 더 많이 얻는다(리스크를 더 짊어졌으므로).
- * - 팀이 점수를 잃는 상황(teamDelta < 0)이면 팀 평균보다 레이팅이 높은
- *   상위 랭커가 더 많이 잃는다(책임이 더 크므로).
- * 두 사람에게 배분된 값의 합은 항상 BaseDelta*2(=teamDelta*2)로 보존된다 —
- * 팀원 2번째 값은 공식으로 독립 반올림하지 않고 "합계 - 1번째 값"으로 구해서
- * 반올림 오차로 팀 전체 이동량이 어긋나지 않게 한다.
+ * 150점은 현재 단식 레이팅 분포의 전체 폭(930~1085, spread 155)에서 왔다.
+ * 처음 검토한 "60점당 10%p / ±15%p 캡"은 격차 90점이면 이미 캡에 닿아
+ * 실제 조합 7개 중 4개가 포화됐다 — 차등이 아니라 -14/-26 2단계 on/off로
+ * 작동해버린다. 포화점을 분포 전체 폭까지 넓히고 캡을 ±8%p로 낮추면
+ * 현재 로스터에서 캡에 닿는 조합이 사실상 없어 전 구간이 선형으로 쓰인다.
+ *
+ * 개인 몫 배율로 환산하면 0.84~1.16배로, 기존 DOUBLES_SHARE_MIN/MAX(0.7~1.3)
+ * 안쪽이라 기존 캡 상수는 건드릴 필요가 없다.
+ */
+const LOSS_SHARE_CAP = 0.08;
+const LOSS_SHARE_SATURATION_GAP = 150;
+
+/**
+ * 복식 기대승률 산출에 쓰는 "실질 복식 전력". 복식 레이팅에 단식 레이팅을
+ * SINGLES_INFLUENCE_WEIGHT만큼 섞는다.
+ *
+ * 단식 전적이 없으면(singlesRating 미지정) 본인 복식 레이팅으로 폴백하므로
+ * 결과가 복식 레이팅 그대로가 되어 보정 전과 완전히 같아진다(중립).
+ * INITIAL_RATING(1000) 고정 폴백을 쓰지 않는 이유: 단식 실측이 1000보다 낮은
+ * 선수(예: 단식 970)보다 단식을 한 번도 안 뛴 선수가 더 유리해지는 역진이
+ * 생긴다 — 실제 로스터로 검증했을 때 감점이 -22 대 -18로 뒤집혔다.
+ */
+export function effectiveDoublesRating(doublesRating: number, singlesRating?: number): number {
+  const singles = singlesRating ?? doublesRating;
+  return doublesRating * (1 - SINGLES_INFLUENCE_WEIGHT) + singles * SINGLES_INFLUENCE_WEIGHT;
+}
+
+/**
+ * 패배 시 팀원 사이에서 감점 비중을 옮기는 폭(share 이동량).
+ * 단식이 높은 쪽이 적게 잃고, 낮은 쪽이 더 잃는다.
+ *
+ *   delta = clamp((Singles_A - Singles_B) / 150 * 0.08, -0.08, +0.08)
+ *   share_A = 0.50 - delta,  share_B = 0.50 + delta   (42% ~ 58%)
+ */
+export function lossShareDelta(singlesA: number, singlesB: number): number {
+  const raw = ((singlesA - singlesB) / LOSS_SHARE_SATURATION_GAP) * LOSS_SHARE_CAP;
+  return Math.min(Math.max(raw, -LOSS_SHARE_CAP), LOSS_SHARE_CAP);
+}
+
+/**
+ * 복식 팀 델타(teamDelta — 팀 전력 기준으로 산출된 1인분 값)를 팀원 두 명에게
+ * 차등 배분한다. 두 사람 몫의 합은 항상 teamDelta * 2로 보존된다(제로섬) —
+ * 두 번째 값은 공식으로 독립 반올림하지 않고 "합계 - 첫 번째 값"으로 구한다.
+ *
+ * 승리(teamDelta > 0) — 복식 레이팅 편차 기준(기존 방식 유지):
+ *   Diff_i   = Rating_i - Team_Avg
+ *   Weight_i = 1.0 - alpha * Diff_i / 400     (하위 랭커일수록 Weight 커짐)
+ *   Delta_i  = round(teamDelta * 2 * Weight_i / Weight_Sum)
+ *   팀 평균보다 레이팅이 낮은 쪽이 더 많이 얻는다(리스크를 더 짊어졌으므로).
+ *
+ * 패배(teamDelta < 0) — 단식 레이팅 격차 기준:
+ *   delta   = clamp((Singles_1 - Singles_2) / 150 * 0.08, -0.08, +0.08)
+ *   share_1 = 0.50 - delta,  share_2 = 0.50 + delta
+ *   Delta_1 = round(teamDelta * 2 * share_1)
+ *   단식이 높은 쪽이 감점을 덜 받고, 낮은 쪽이 더 받는다.
+ *
+ * 패배 쪽만 단식을 쓰고 승리 쪽은 기존 복식 편차를 쓰는 건 설계상 확정된
+ * 비대칭이다. 패배 시 복식 편차 가중과 단식 격차 가중을 곱하지 않고 단식으로
+ * "대체"하는 이유: 둘을 곱하면 실효 편차가 ±8%p를 넘어 캡이 무의미해진다.
+ *
+ * singlesRatings를 넘기지 않으면 복식 레이팅을 그대로 쓴다 — 단식 전적이 없는
+ * 선수의 폴백과 같은 처리이며, 호출부(eloEngine)는 항상 폴백까지 적용한 값을
+ * 넘긴다.
  */
 export function distributeDoublesDelta(
   ratings: [number, number],
   teamDelta: number,
+  singlesRatings: [number, number] = ratings,
   alpha: number = DOUBLES_INDIVIDUAL_WEIGHT_ALPHA
 ): [number, number] {
   const [rating1, rating2] = ratings;
-  const baseDelta = teamDelta;
-  if (baseDelta === 0) return [baseDelta, baseDelta];
-  const teamAvg = (rating1 + rating2) / 2;
+  if (teamDelta === 0) return [0, 0];
+  const total = teamDelta * 2;
 
-  const isGain = baseDelta > 0;
+  if (teamDelta < 0) {
+    const share1 = 0.5 - lossShareDelta(singlesRatings[0], singlesRatings[1]);
+    const delta1 = Math.round(total * share1);
+    return [delta1, total - delta1];
+  }
+
+  const teamAvg = (rating1 + rating2) / 2;
   // 가중치를 [DOUBLES_SHARE_MIN, DOUBLES_SHARE_MAX]로 묶는다. 예전엔 하한이 0이라
   // 격차가 벌어질수록 한쪽 몫이 끝없이 커져(격차 400에서 2.8배) 에이스가 공정한
   // 경기에서도 손익분기 승률 73%를 요구받았다.
   const weightOf = (rating: number) => {
-    const diff = rating - teamAvg;
-    const raw = isGain ? 1.0 - (alpha * diff) / DOUBLES_GAP_REFERENCE : 1.0 + (alpha * diff) / DOUBLES_GAP_REFERENCE;
+    const raw = 1.0 - (alpha * (rating - teamAvg)) / DOUBLES_GAP_REFERENCE;
     return Math.min(Math.max(raw, DOUBLES_SHARE_MIN), DOUBLES_SHARE_MAX);
   };
 
   const weight1 = weightOf(rating1);
   const weight2 = weightOf(rating2);
   const weightSum = weight1 + weight2;
-  if (weightSum === 0) return [baseDelta, baseDelta];
+  if (weightSum === 0) return [teamDelta, teamDelta];
 
-  const delta1 = Math.round((baseDelta * 2 * weight1) / weightSum);
-  const delta2 = baseDelta * 2 - delta1; // 나머지를 그대로 배정해 합을 정확히 보존한다.
-  return [delta1, delta2];
+  const delta1 = Math.round((total * weight1) / weightSum);
+  return [delta1, total - delta1]; // 나머지를 그대로 배정해 합을 정확히 보존한다.
 }
 
 /**
@@ -341,9 +410,13 @@ export function calculateDoublesElo(
   resultForTeamA: MatchOutcome,
   genderMultiplier = 1.0
 ): { teamA: [number, number]; teamB: [number, number] } & EloMatchResult {
-  // 팀 실력은 단순 평균이 아니라 약한 쪽에 가중해 추정한다(doublesTeamRating 주석 참고).
-  const ratingA = doublesTeamRating(teamA[0].rating, teamA[1].rating);
-  const ratingB = doublesTeamRating(teamB[0].rating, teamB[1].rating);
+  // 팀 실력은 각 선수의 "실질 복식 전력"(복식 90% + 단식 10%)을 구한 뒤,
+  // 단순 평균이 아니라 약한 쪽에 가중해 추정한다(doublesTeamRating 주석 참고).
+  // 평균이 아닌 가중을 유지하는 이유: 약한 파트너는 자산이 아니라 상대가
+  // 집중 공략하는 부채에 가깝다는 기존 판단이 그대로 유효하다.
+  const effOf = (p: PlayerEloInput) => effectiveDoublesRating(p.rating, p.singlesRating);
+  const ratingA = doublesTeamRating(effOf(teamA[0]), effOf(teamA[1]));
+  const ratingB = doublesTeamRating(effOf(teamB[0]), effOf(teamB[1]));
   const gamesPlayedA = Math.min(teamA[0].gamesPlayed, teamA[1].gamesPlayed);
   const gamesPlayedB = Math.min(teamB[0].gamesPlayed, teamB[1].gamesPlayed);
 
@@ -358,13 +431,17 @@ export function calculateDoublesElo(
     genderMultiplier,
   });
 
+  // 패배 분배에 쓸 단식 레이팅 — 단식 전적이 없으면 본인 복식 레이팅으로 폴백한다.
+  const singlesOf = (p: PlayerEloInput) => p.singlesRating ?? p.rating;
   const [teamADelta1, teamADelta2] = distributeDoublesDelta(
     [teamA[0].rating, teamA[1].rating],
-    eloChange.deltaA
+    eloChange.deltaA,
+    [singlesOf(teamA[0]), singlesOf(teamA[1])]
   );
   const [teamBDelta1, teamBDelta2] = distributeDoublesDelta(
     [teamB[0].rating, teamB[1].rating],
-    eloChange.deltaB
+    eloChange.deltaB,
+    [singlesOf(teamB[0]), singlesOf(teamB[1])]
   );
 
   return {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   doublesTeamRating,
+  effectiveDoublesRating,
+  lossShareDelta,
   applyCrossGenderSinglesBonus,
   calculateDoublesElo,
   calculateEloChange,
@@ -279,23 +281,51 @@ describe("distributeDoublesDelta", () => {
     expect(aboveAvg + belowAvg).toBe(40); // 팀 델타*2로 합 보존
   });
 
-  it("on a loss, makes the above-average teammate lose more and the below-average teammate lose less", () => {
-    const [aboveAvg, belowAvg] = distributeDoublesDelta([1400, 1000], -20);
-    expect(aboveAvg).toBeLessThan(belowAvg); // 더 많이 잃음(더 음수)
-    expect(aboveAvg).toBe(-24);
-    expect(belowAvg).toBe(-16);
-    expect(aboveAvg + belowAvg).toBe(-40);
+  // 패배 분배는 복식 편차가 아니라 "단식 격차" 기준으로 바뀌었다. 단식이
+  // 높은 쪽이 감점을 덜 받는다(약한 쪽이 공략당한 책임을 더 진다).
+  it("on a loss, the teammate with the higher singles rating loses less", () => {
+    const [higherSingles, lowerSingles] = distributeDoublesDelta([1200, 1200], -20, [1100, 1000]);
+    expect(Math.abs(higherSingles)).toBeLessThan(Math.abs(lowerSingles));
+    // 격차 100 -> delta = 100/150*0.08 = 0.0533 -> share 0.4467/0.5533
+    expect(higherSingles).toBe(-18);
+    expect(lowerSingles).toBe(-22);
+    expect(higherSingles + lowerSingles).toBe(-40);
   });
 
-  // 핵심 회귀 방지: 팀 내 격차가 아무리 벌어져도 개인 몫이 균등분배의
-  // 0.7~1.3배를 넘지 않아야 한다(손익분기 승률 폭주 차단).
-  it("clamps each share to 0.7~1.3x of an even split no matter how large the gap", () => {
+  it("on a loss with no singles record, falls back to the doubles ratings", () => {
+    // 폴백은 "복식 레이팅을 단식 자리에 넣는 것"과 같아야 한다.
+    expect(distributeDoublesDelta([1400, 1000], -20)).toEqual(
+      distributeDoublesDelta([1400, 1000], -20, [1400, 1000])
+    );
+  });
+
+  // 패배 분배 캡: 단식 격차가 아무리 벌어져도 개인 몫이 균등분배의
+  // 0.84~1.16배(share 42~58%)를 넘지 않아야 한다.
+  it("clamps each loss share to 0.84~1.16x of an even split no matter how large the singles gap", () => {
     for (const gap of [200, 400, 800, 2000]) {
-      const [aboveAvg, belowAvg] = distributeDoublesDelta([1000 + gap / 2, 1000 - gap / 2], -20);
-      expect(Math.abs(aboveAvg)).toBeLessThanOrEqual(20 * 1.3);
-      expect(Math.abs(belowAvg)).toBeGreaterThanOrEqual(20 * 0.7 - 1);
-      expect(aboveAvg + belowAvg).toBe(-40);
+      const [higher, lower] = distributeDoublesDelta([1200, 1200], -20, [1000 + gap / 2, 1000 - gap / 2]);
+      expect(Math.abs(higher)).toBeGreaterThanOrEqual(Math.round(20 * 0.84));
+      expect(Math.abs(lower)).toBeLessThanOrEqual(Math.round(20 * 1.16));
+      expect(higher + lower).toBe(-40);
     }
+  });
+
+  // 포화점이 150이므로, 현재 로스터 폭(최대 155) 안에서는 캡에 거의 닿지 않고
+  // 격차가 커질수록 단조롭게 벌어져야 한다(2단계 on/off가 아니어야 한다).
+  it("scales smoothly across the club's actual singles spread instead of saturating", () => {
+    const spreads = [30, 60, 90, 120].map((gap) => {
+      const [higher] = distributeDoublesDelta([1200, 1200], -20, [1000 + gap, 1000]);
+      return Math.abs(higher);
+    });
+    expect(spreads).toEqual([...spreads].sort((a, b) => b - a)); // 격차가 클수록 덜 잃음
+    expect(new Set(spreads).size).toBeGreaterThan(2);
+  });
+
+  // 승리 분배는 기존 그대로 — 복식 편차 기준이고 단식은 쓰지 않는다.
+  it("ignores singles ratings entirely on a win", () => {
+    expect(distributeDoublesDelta([1400, 1000], 20, [1000, 1400])).toEqual(
+      distributeDoublesDelta([1400, 1000], 20)
+    );
   });
 
   it("still produces a visibly different split for a realistic club-level gap (140) instead of rounding away to identical values", () => {
@@ -318,12 +348,12 @@ describe("distributeDoublesDelta", () => {
   });
 
   it("matches the spec formula exactly for the same matchup on a loss", () => {
-    // 패배(alpha=0.4): Weight_A=1+0.4*50/400=1.05, Weight_B=0.95
-    // FinalDelta_A = round(-20*2*1.05/2.0)=-21, FinalDelta_B = -40-(-21)=-19
+    // 패배: delta = clamp((1250-1150)/150*0.08) = 0.0533
+    // share_A = 0.4467 -> round(-40*0.4467) = -18, share_B 나머지 = -22
     const [deltaA, deltaB] = distributeDoublesDelta([1250, 1150], -20);
-    expect(deltaA).toBe(-21);
-    expect(deltaB).toBe(-19);
-    expect(deltaA).toBeLessThan(deltaB); // 상위 랭커(A)가 더 크게 잃음
+    expect(deltaA).toBe(-18);
+    expect(deltaB).toBe(-22);
+    expect(deltaA).toBeGreaterThan(deltaB); // 단식 상위(A)가 덜 잃음
     expect(deltaA + deltaB).toBe(-40);
   });
 });
@@ -388,23 +418,46 @@ describe("calculateDoublesElo", () => {
     expect(lowerRatedGain).toBeGreaterThan(higherRatedGain);
   });
 
-  it("differentiates individual losses within the losing team by rating (higher-rated teammate loses more)", () => {
+  it("differentiates individual losses within the losing team by singles rating (higher singles loses less)", () => {
     const { teamB } = calculateDoublesElo(
       [
         { rating: 1200, gamesPlayed: 0 },
         { rating: 1200, gamesPlayed: 0 },
       ],
       [
-        { rating: 1400, gamesPlayed: 0 },
-        { rating: 1000, gamesPlayed: 0 },
+        { rating: 1200, gamesPlayed: 0, singlesRating: 1100 },
+        { rating: 1200, gamesPlayed: 0, singlesRating: 1000 },
       ],
       6,
       4,
       "WIN"
     );
-    const higherRatedLoss = teamB[0] - 1400;
-    const lowerRatedLoss = teamB[1] - 1000;
-    expect(higherRatedLoss).toBeLessThan(lowerRatedLoss); // 더 많이 잃음(더 음수)
+    const higherSinglesLoss = teamB[0] - 1200;
+    const lowerSinglesLoss = teamB[1] - 1200;
+    expect(higherSinglesLoss).toBeGreaterThan(lowerSinglesLoss); // 덜 잃음(덜 음수)
+    expect(higherSinglesLoss + lowerSinglesLoss).toBe(
+      (teamB[0] - 1200) + (teamB[1] - 1200)
+    );
+  });
+
+  it("mixes the singles rating into team power at 10% and falls back to doubles when absent", () => {
+    const base = { gamesPlayed: 20 };
+    const withSingles = calculateDoublesElo(
+      [{ rating: 1000, ...base, singlesRating: 1200 }, { rating: 1000, ...base, singlesRating: 1200 }],
+      [{ rating: 1000, ...base }, { rating: 1000, ...base }],
+      6, 4, "WIN"
+    );
+    const withoutSingles = calculateDoublesElo(
+      [{ rating: 1000, ...base }, { rating: 1000, ...base }],
+      [{ rating: 1000, ...base }, { rating: 1000, ...base }],
+      6, 4, "WIN"
+    );
+    // 단식 1200을 10% 섞으면 실질 전력 1020 -> 기대승률이 올라가 이득이 줄어든다.
+    expect(withSingles.expectedA).toBeGreaterThan(withoutSingles.expectedA);
+    expect(withSingles.deltaA).toBeLessThan(withoutSingles.deltaA);
+    // 폴백(단식 미지정)은 복식 레이팅을 그대로 쓴 것과 같아야 한다.
+    expect(effectiveDoublesRating(1000)).toBe(1000);
+    expect(effectiveDoublesRating(1000, 1200)).toBeCloseTo(1020, 10);
   });
 });
 
@@ -472,5 +525,58 @@ describe("복식 에이스 손익분기 승률", () => {
     // 같은 평균(1000)이어도 격차가 큰 팀이 더 약하게 평가돼야 한다.
     expect(doublesTeamRating(1200, 800)).toBeLessThan(doublesTeamRating(1000, 1000));
     expect(doublesTeamRating(1000, 1000)).toBe(1000);
+  });
+});
+
+// ── 단식 연동 복식 보정 ─────────────────────────────────────────────
+describe("lossShareDelta", () => {
+  it("caps at ±0.08 and saturates only at a 150-point singles gap", () => {
+    expect(lossShareDelta(1000, 1000)).toBe(0);
+    expect(lossShareDelta(1150, 1000)).toBeCloseTo(0.08, 10);
+    expect(lossShareDelta(1000, 1150)).toBeCloseTo(-0.08, 10);
+    expect(lossShareDelta(2000, 1000)).toBe(0.08);
+    expect(lossShareDelta(1000, 2000)).toBe(-0.08);
+  });
+
+  it("stays below the cap across the club's real spread (930~1085)", () => {
+    // 실제 최대 격차 155점에서만 겨우 캡에 닿는다 — 처음 검토한
+    // 60점당 10%p / ±15%p 안은 격차 90점이면 이미 포화였다.
+    expect(Math.abs(lossShareDelta(1085, 1069))).toBeLessThan(0.01);
+    expect(Math.abs(lossShareDelta(1069, 939))).toBeCloseTo(0.0693, 3);
+    expect(Math.abs(lossShareDelta(1085, 930))).toBe(0.08);
+  });
+
+  it("is antisymmetric", () => {
+    for (const [a, b] of [[1085, 930], [1014, 973], [983, 1069]]) {
+      expect(lossShareDelta(a, b)).toBeCloseTo(-lossShareDelta(b, a), 10);
+    }
+  });
+});
+
+describe("단식 미보유 폴백", () => {
+  // 1000 고정 폴백을 쓰지 않는 이유에 대한 회귀 테스트: 단식을 한 번도 안 뛴
+  // 선수가 단식 실측이 1000 미만인 선수보다 유리해지면 안 된다.
+  it("does not let a player with no singles record out-rank a measured sub-1000 singles player", () => {
+    // 실제 로스터: 이동준(단식 983 실측) + 김지원(단식 0경기, 복식 918).
+    const measured = 983;
+    const noRecordDoubles = 918;
+
+    // 폴백 = 본인 복식(918) -> 실측 983보다 낮으므로 김지원이 더 잃는다(정상).
+    const [withFallback, fallbackPartner] = distributeDoublesDelta(
+      [1067, noRecordDoubles],
+      -30,
+      [measured, noRecordDoubles]
+    );
+    expect(Math.abs(withFallback)).toBeLessThan(Math.abs(fallbackPartner));
+    expect(withFallback + fallbackPartner).toBe(-60);
+
+    // 1000 고정이었다면 단식을 한 번도 안 뛴 김지원(가상 1000)이 단식 983
+    // 실측인 이동준보다 덜 잃는 역진이 생긴다.
+    const [withFixed, fixedPartner] = distributeDoublesDelta(
+      [1067, noRecordDoubles],
+      -30,
+      [measured, 1000]
+    );
+    expect(Math.abs(withFixed)).toBeGreaterThan(Math.abs(fixedPartner));
   });
 });

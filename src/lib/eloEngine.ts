@@ -38,6 +38,12 @@ interface ResolvedPlayer {
   isMember: boolean;
   // 회원의 반영 전 레이팅 — EloHistory.ratingBefore로 쓴다.
   ratingBefore?: number;
+  /**
+   * 복식 경기에서만 채운다 — 이 선수의 단식 레이팅. 단식 전적이 0경기면
+   * 비워두고, elo.ts가 본인 복식 레이팅으로 폴백한다.
+   * 게스트는 단식/복식 구분 없이 mmr 하나뿐이라 항상 비워둔다(폴백 = mmr).
+   */
+  singlesRating?: number;
 }
 
 /**
@@ -125,7 +131,7 @@ function computeMatchDeltas(
   const allIds = [...teamAIds, ...teamBIds];
   const inputOf = (id: string) => {
     const p = players.get(id)!;
-    return { rating: p.rating, gamesPlayed: p.gamesPlayed };
+    return { rating: p.rating, gamesPlayed: p.gamesPlayed, singlesRating: p.singlesRating };
   };
   const genderOf = (id: string) => players.get(id)!.gender;
 
@@ -227,6 +233,20 @@ export async function applyEloForMatch(tx: Tx, match: MatchPlayers, result: Matc
       player.ratingBefore = row.rating;
       player.gamesPlayed = row.wins + row.losses + row.draws;
     }
+
+    // 복식은 기대승률(실질 전력)과 패배 시 감점 분배에 단식 레이팅을 함께 쓴다.
+    // 단식 행이 아예 없거나 0경기면 넘기지 않고 복식 레이팅으로 폴백시킨다 —
+    // 한 번도 안 뛴 사람에게 1000을 부여하면 단식 실측이 1000 미만인 선수보다
+    // 유리해지는 역진이 생긴다.
+    if (match.type === "DOUBLES") {
+      const singlesRows = await tx.eloRating.findMany({
+        where: { userId: { in: memberIds }, type: "SINGLES" },
+      });
+      for (const row of singlesRows) {
+        if (row.wins + row.losses + row.draws === 0) continue;
+        players.get(row.userId)!.singlesRating = row.rating;
+      }
+    }
   }
 
   const { newRatings, teamAEloChange, teamBEloChange, outcomeForTeamA, outcomeForTeamB } =
@@ -318,10 +338,17 @@ export async function recalculateAllElo(tx: Tx) {
       const gender = genderByUser.get(id);
       if (gender) {
         const s = stateOf(id, match.type);
+        // replay는 approvalSeq 전역 오름차순이므로, 이 복식 경기 시점의 단식
+        // 상태가 메모리에 이미 쌓여 있다 — 승인 경로가 읽는 "현재 단식 레이팅"과
+        // 시점이 정확히 일치한다. 아직 단식을 안 뛴 선수는 state에 항목조차
+        // 없으므로(stateOf로 만들지 않는다) 그대로 폴백된다.
+        const singles = match.type === "DOUBLES" ? state.get(key(id, "SINGLES")) : undefined;
         players.set(id, {
           rating: s.rating, ratingBefore: s.rating,
           gamesPlayed: s.wins + s.losses + s.draws,
           gender, isMember: true,
+          singlesRating:
+            singles && singles.wins + singles.losses + singles.draws > 0 ? singles.rating : undefined,
         });
         continue;
       }
