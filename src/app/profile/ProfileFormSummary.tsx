@@ -28,7 +28,9 @@ export function ProfileFormSummary({ records }: { records: ProfileMatchRecord[] 
   return (
     <section className="surface-card space-y-2 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-baseline gap-1.5">
+        {/* 화면에는 "3" + "연승 중"으로 쪼개 그리지만, 스크린리더엔 한 덩어리로
+            읽히도록 접근성 라벨을 따로 준다. */}
+        <div className="flex items-baseline gap-1.5" aria-label={streakLabel(streak)}>
           <span className={`${UI_STAT} text-2xl leading-none font-bold ${streakTone(streak.kind)}`}>
             {streak.kind === "NONE" ? 0 : streak.count}
           </span>
@@ -37,7 +39,10 @@ export function ProfileFormSummary({ records }: { records: ProfileMatchRecord[] 
             {streak.kind === "WIN" && " 🔥"}
           </span>
         </div>
-        <span className={UI_META}>전체 기준 · {streakLabel(streak)}</span>
+        {/* 예전엔 여기에 streakLabel을 한 번 더 찍었는데, 바로 왼쪽의 큰 숫자와
+            같은 말이라 줄만 먹었다. 이 카드가 어느 구역인지(현재 폼)와 어떤
+            기준인지(전체)만 남긴다. */}
+        <span className={UI_META}>현재 폼 · 전체 기준</span>
       </div>
 
       {recent.size === 0 ? (

@@ -103,24 +103,32 @@ export function ProfileStats({
       {summarySlot}
       {trendSlot}
 
-      <div className="surface-card px-3 py-2.5">
-        <p className="mb-1 text-[11px] leading-tight text-muted-foreground">총 전적</p>
-        <div className="flex gap-5 text-center">
-          <Stat label="경기" value={totalGames} />
-          <Stat label="승" value={totalWins} />
-          <Stat label="패" value={totalLosses} />
-          <Stat label="무" value={totalDraws} />
+      {/* ── 전적 기록 구역 ──────────────────────────────────────────
+          총 전적 / 종목별 요약 / 필터 탭 / 경기 목록을 한 <section>으로 묶어,
+          위쪽의 "현재 폼"·"ELO 추이" 카드와 역할이 섞이지 않게 한다.
+          탭은 따로 한 줄을 차지하던 걸 "경기 기록" 헤더 오른쪽으로 옮겼다 —
+          줄 하나를 줄이면서 "이 탭이 아래 목록을 거른다"는 관계도 분명해진다. */}
+      <section className="space-y-2">
+        <div className="surface-card px-3 py-2.5">
+          <p className="mb-1 text-[11px] leading-tight text-muted-foreground">총 전적</p>
+          <div className="flex gap-5 text-center">
+            <Stat label="경기" value={totalGames} />
+            <Stat label="승" value={totalWins} />
+            <Stat label="패" value={totalLosses} />
+            <Stat label="무" value={totalDraws} />
+          </div>
         </div>
-      </div>
 
-      <div>
-        <div className="mb-2 flex gap-1.5">
-          <TabButton tab="all" current={tab} onSelect={handleTabChange} label="전체" />
-          <TabButton tab="singles" current={tab} onSelect={handleTabChange} label="단식" />
-          <TabButton tab="doubles" current={tab} onSelect={handleTabChange} label="복식" />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="shrink-0 text-[11px] leading-tight text-muted-foreground">경기 기록</h2>
+          <div className="flex shrink-0 gap-1.5">
+            <TabButton tab="all" current={tab} onSelect={handleTabChange} label="전체" />
+            <TabButton tab="singles" current={tab} onSelect={handleTabChange} label="단식" />
+            <TabButton tab="doubles" current={tab} onSelect={handleTabChange} label="복식" />
+          </div>
         </div>
 
-        <div className="mb-2 space-y-1.5">
+        <div className="space-y-1.5">
           {(tab === "all" || tab === "singles") && (
             <BreakdownRow
               label="단식"
@@ -148,7 +156,7 @@ export function ProfileStats({
           ))}
         </ul>
         <LoadMoreButton hasMore={hasMore} onClick={showMore} />
-      </div>
+      </section>
     </>
   );
 }

@@ -15,7 +15,7 @@ import { ProfileStats } from "./ProfileStats";
 import { TierChangeBanner } from "./TierChangeBanner";
 import { RecapButton } from "./RecapButton";
 import { ProfileFormSummary } from "./ProfileFormSummary";
-import { EloTrendChart } from "@/components/EloTrendChart";
+import { EloTrendCard } from "@/components/EloTrendCard";
 import { buildEloTrend, type ProfileMatchRecord, type ProfileOutcome } from "@/lib/profileInsights";
 
 export default async function ProfilePage() {
@@ -177,20 +177,18 @@ export default async function ProfilePage() {
         playerById={playerById}
         summarySlot={<ProfileFormSummary records={myRecords} />}
         trendSlot={
-          <div className="grid gap-2 sm:grid-cols-2">
-            <EloTrendChart
-              title="단식"
-              points={buildEloTrend(myRecords, "SINGLES")}
-              currentRating={singles?.rating ?? INITIAL_RATING}
-              placement={isPlacement(singlesTotal)}
-            />
-            <EloTrendChart
-              title="복식"
-              points={buildEloTrend(myRecords, "DOUBLES")}
-              currentRating={doubles?.rating ?? INITIAL_RATING}
-              placement={isPlacement(doublesTotal)}
-            />
-          </div>
+          <EloTrendCard
+            singles={{
+              points: buildEloTrend(myRecords, "SINGLES"),
+              currentRating: singles?.rating ?? INITIAL_RATING,
+              placement: isPlacement(singlesTotal),
+            }}
+            doubles={{
+              points: buildEloTrend(myRecords, "DOUBLES"),
+              currentRating: doubles?.rating ?? INITIAL_RATING,
+              placement: isPlacement(doublesTotal),
+            }}
+          />
         }
       />
     </main>
