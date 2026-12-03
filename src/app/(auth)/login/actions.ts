@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { ENTRY_PATH } from "@/lib/routes";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validation";
@@ -61,5 +62,6 @@ export async function loginAction(
 
   const next = formData.get("next");
   const isSafeNext = typeof next === "string" && next.startsWith("/") && !next.startsWith("//");
-  redirect(isSafeNext && next !== "/login" ? next : "/");
+  // 기본 목적지는 랜딩("/")이 아니라 진입 화면인 내 프로필이다.
+  redirect(isSafeNext && next !== "/login" ? next : ENTRY_PATH);
 }

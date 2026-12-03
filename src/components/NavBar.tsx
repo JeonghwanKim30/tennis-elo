@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ENTRY_PATH } from "@/lib/routes";
 import { getCurrentUser } from "@/lib/session";
 import { logoutAction } from "@/app/actions/auth";
 import { NavTabs, type NavTabItem } from "@/components/NavTabs";
@@ -32,14 +33,17 @@ function LogoutButton() {
 export async function NavBar() {
   const user = await getCurrentUser();
 
-  const items: NavTabItem[] = [
-    { href: "/matches", label: "경기 목록", icon: <MatchesIcon /> },
-    { href: "/leaderboard", label: "리더보드", icon: <LeaderboardIcon /> },
-    { href: "/h2h", label: "상대전적", icon: <H2HIcon /> },
-  ];
+  // 내 프로필이 앱의 진입 화면이므로 탭도 맨 앞에 둔다 — 들어오자마자 보이는
+  // 화면의 탭이 줄 중간에 있으면 현재 위치가 어디인지 한 박자 늦게 읽힌다.
+  const items: NavTabItem[] = [];
   if (user) {
     items.push({ href: "/profile", label: "내 프로필", icon: <ProfileIcon /> });
   }
+  items.push(
+    { href: "/matches", label: "경기 목록", icon: <MatchesIcon /> },
+    { href: "/leaderboard", label: "리더보드", icon: <LeaderboardIcon /> },
+    { href: "/h2h", label: "상대전적", icon: <H2HIcon /> }
+  );
   if (user?.role === "ADMIN") {
     items.push({ href: "/admin", label: "관리자", icon: <AdminIcon /> });
   }
@@ -54,7 +58,7 @@ export async function NavBar() {
     <header className="border-b border-border bg-card/80 backdrop-blur">
       <div className="mx-auto flex max-w-4xl flex-col gap-1.5 px-4 py-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex shrink-0 items-center justify-between gap-3">
-          <Link href="/" className="btn-press">
+          <Link href={user ? ENTRY_PATH : "/login"} className="btn-press">
             <TeddiWordmark size="sm" />
           </Link>
           {user && (

@@ -34,7 +34,7 @@ export function NavTabs({ items }: { items: NavTabItem[] }) {
       className="scrollbar-hide -mx-1 flex items-center gap-0.5 overflow-x-auto px-1 sm:overflow-visible"
     >
       {items.map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        const active = pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}

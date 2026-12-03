@@ -4,6 +4,7 @@ import { Barlow_Condensed } from "next/font/google";
 import { NavBar } from "@/components/NavBar";
 import { ConditionalNavBar } from "@/components/ConditionalNavBar";
 import { BackNavigationGuard } from "@/components/BackNavigationGuard";
+import { ENTRY_PATH } from "@/lib/routes";
 import { getCurrentUser } from "@/lib/session";
 import "./globals.css";
 
@@ -56,7 +57,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const user = await getCurrentUser();
-  const homePath = user ? "/" : "/login";
+  const homePath = user ? ENTRY_PATH : "/login";
 
   return (
     <html
